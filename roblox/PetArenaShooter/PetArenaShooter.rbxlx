@@ -1,0 +1,3749 @@
+<roblox xmlns:xmime="http://www.w3.org/2005/05/xmlmime" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://www.roblox.com/roblox.xsd" version="4">
+  <Item class="Workspace" referent="RBX00000004">
+    <Properties>
+      <string name="Name">Workspace</string>
+      <bool name="StreamingEnabled">false</bool>
+      <bool name="FilteringEnabled">true</bool>
+    </Properties>
+  </Item>
+  <Item class="Lighting" referent="RBX00000005">
+    <Properties>
+      <string name="Name">Lighting</string>
+      <token name="Technology">4</token>
+      <bool name="GlobalShadows">true</bool>
+      <float name="Brightness">3.2</float>
+      <float name="EnvironmentDiffuseScale">1</float>
+      <float name="EnvironmentSpecularScale">1</float>
+      <string name="TimeOfDay">15:12:00</string>
+    </Properties>
+  </Item>
+  <Item class="ReplicatedStorage" referent="RBX00000009">
+    <Properties>
+      <string name="Name">ReplicatedStorage</string>
+    </Properties>
+    <Item class="ModuleScript" referent="RBX00000006">
+      <Properties>
+        <string name="Name">Config</string>
+        <ProtectedString name="Source"><![CDATA[--[[
+	Pet Arena Shooter - zentrale Konfiguration
+	Hier kannst du Pets, Arenen, Waffen, Training und Robux-Produkte anpassen.
+]]
+
+local Config = {}
+
+Config.SaveKey = "PetArenaShooter_v1"
+Config.StartCoins = 0
+Config.StartRange = 40 -- Start-Reichweite in Studs
+Config.MaxPets = 60 -- maximale Pets im Inventar
+Config.PedestalsPerPlot = 10 -- Sockel pro Base
+Config.SellMultiplier = 25 -- Verkaufspreis = Einkommen/s * 25
+Config.StudioFreePurchases = true -- Im Studio: Robux-Kaeufe mit ID 0 gratis testen
+
+Config.Rarities = {
+	Common = { label = "Gewöhnlich", color = Color3.fromRGB(215, 215, 215), order = 1 },
+	Rare = { label = "Selten", color = Color3.fromRGB(80, 170, 255), order = 2 },
+	Epic = { label = "Episch", color = Color3.fromRGB(190, 90, 255), order = 3 },
+	Legendary = { label = "Legendär", color = Color3.fromRGB(255, 190, 40), order = 4 },
+	Mythic = { label = "Mythisch", color = Color3.fromRGB(255, 60, 120), order = 5 },
+}
+
+local M = Enum.Material
+
+--[[
+	Pet-Felder:
+	  hp, reward (Coins pro Abschuss), income (Coins/s auf der Base), weight (Spawn-Chance)
+	  size, color, color2, ears ("round" | "pointy" | "long" | "none"), slime, beak,
+	  extras = { tail, horn, horns, wings, antenna, halo, glow, sparkle }, material, speed
+]]
+Config.Arenas = {
+	{
+		name = "Sonnenwiese", unlockCost = 0, flee = 0, maxPets = 9, respawn = 3,
+		floorColor = Color3.fromRGB(96, 170, 72), floorMaterial = M.Grass,
+		wallColor = Color3.fromRGB(140, 105, 70), accent = Color3.fromRGB(120, 255, 120), deco = "trees",
+		pets = {
+			{ name = "Hündchen", rarity = "Common", hp = 20, reward = 3, income = 1, weight = 60, size = 2.6,
+				color = Color3.fromRGB(176, 122, 72), color2 = Color3.fromRGB(245, 225, 195), ears = "round", extras = { tail = true } },
+			{ name = "Kätzchen", rarity = "Common", hp = 35, reward = 5, income = 2, weight = 30, size = 2.4,
+				color = Color3.fromRGB(245, 150, 60), color2 = Color3.fromRGB(255, 235, 210), ears = "pointy", extras = { tail = true } },
+			{ name = "Häschen", rarity = "Rare", hp = 80, reward = 12, income = 5, weight = 10, size = 2.4,
+				color = Color3.fromRGB(250, 250, 250), color2 = Color3.fromRGB(255, 190, 210), ears = "long", extras = {} },
+		},
+	},
+	{
+		name = "Goldene Wüste", unlockCost = 300, flee = 25, maxPets = 9, respawn = 4,
+		floorColor = Color3.fromRGB(230, 200, 130), floorMaterial = M.Sand,
+		wallColor = Color3.fromRGB(190, 150, 90), accent = Color3.fromRGB(255, 200, 80), deco = "cactus",
+		pets = {
+			{ name = "Fennek", rarity = "Common", hp = 200, reward = 35, income = 10, weight = 55, size = 2.6,
+				color = Color3.fromRGB(235, 190, 120), color2 = Color3.fromRGB(255, 240, 210), ears = "pointy", extras = { tail = true } },
+			{ name = "Kamelchen", rarity = "Rare", hp = 400, reward = 70, income = 20, weight = 35, size = 3.2,
+				color = Color3.fromRGB(190, 140, 80), color2 = Color3.fromRGB(230, 200, 150), ears = "round", extras = { tail = true } },
+			{ name = "Goldkäfer", rarity = "Epic", hp = 1000, reward = 180, income = 50, weight = 10, size = 2.4,
+				color = Color3.fromRGB(255, 200, 40), color2 = Color3.fromRGB(60, 40, 20), ears = "none", slime = true,
+				material = M.Foil, extras = { antenna = true, glow = true } },
+		},
+	},
+	{
+		name = "Eisgipfel", unlockCost = 3000, flee = 40, maxPets = 9, respawn = 4,
+		floorColor = Color3.fromRGB(220, 240, 255), floorMaterial = M.Snow,
+		wallColor = Color3.fromRGB(150, 200, 235), accent = Color3.fromRGB(120, 220, 255), deco = "ice",
+		pets = {
+			{ name = "Pinguin", rarity = "Common", hp = 1000, reward = 170, income = 50, weight = 55, size = 2.6,
+				color = Color3.fromRGB(35, 40, 55), color2 = Color3.fromRGB(250, 250, 250), ears = "none", beak = true, extras = {} },
+			{ name = "Schneefuchs", rarity = "Rare", hp = 2000, reward = 350, income = 100, weight = 35, size = 2.8,
+				color = Color3.fromRGB(245, 250, 255), color2 = Color3.fromRGB(190, 220, 245), ears = "pointy", extras = { tail = true } },
+			{ name = "Eisbär", rarity = "Epic", hp = 5000, reward = 850, income = 250, weight = 10, size = 3.8,
+				color = Color3.fromRGB(240, 245, 255), color2 = Color3.fromRGB(170, 210, 240), ears = "round", extras = { glow = true } },
+		},
+	},
+	{
+		name = "Vulkankrater", unlockCost = 25000, flee = 55, maxPets = 9, respawn = 5,
+		floorColor = Color3.fromRGB(55, 45, 45), floorMaterial = M.Basalt,
+		wallColor = Color3.fromRGB(40, 30, 30), accent = Color3.fromRGB(255, 100, 20), deco = "lava",
+		pets = {
+			{ name = "Magmaschleim", rarity = "Common", hp = 6000, reward = 1000, income = 300, weight = 55, size = 2.8,
+				color = Color3.fromRGB(255, 110, 30), color2 = Color3.fromRGB(255, 220, 80), ears = "none", slime = true,
+				material = M.Neon, extras = { glow = true } },
+			{ name = "Feuerfuchs", rarity = "Rare", hp = 12000, reward = 2000, income = 600, weight = 35, size = 2.8,
+				color = Color3.fromRGB(230, 60, 20), color2 = Color3.fromRGB(255, 200, 60), ears = "pointy", extras = { tail = true, glow = true } },
+			{ name = "Lavadrache", rarity = "Legendary", hp = 30000, reward = 5000, income = 1500, weight = 10, size = 3.6,
+				color = Color3.fromRGB(150, 20, 20), color2 = Color3.fromRGB(255, 140, 30), ears = "none",
+				extras = { horns = true, wings = true, tail = true, glow = true } },
+		},
+	},
+	{
+		name = "Kristallhöhle", unlockCost = 200000, flee = 75, maxPets = 9, respawn = 5,
+		floorColor = Color3.fromRGB(70, 50, 110), floorMaterial = M.Slate,
+		wallColor = Color3.fromRGB(90, 60, 140), accent = Color3.fromRGB(200, 120, 255), deco = "crystal",
+		pets = {
+			{ name = "Kristallhase", rarity = "Rare", hp = 35000, reward = 6000, income = 1800, weight = 55, size = 2.6,
+				color = Color3.fromRGB(150, 230, 255), color2 = Color3.fromRGB(230, 250, 255), ears = "long", material = M.Glass, extras = { glow = true } },
+			{ name = "Amethyst-Katze", rarity = "Epic", hp = 70000, reward = 12000, income = 3600, weight = 35, size = 2.8,
+				color = Color3.fromRGB(170, 80, 230), color2 = Color3.fromRGB(230, 190, 255), ears = "pointy", material = M.Glass,
+				extras = { tail = true, glow = true } },
+			{ name = "Prisma-Einhorn", rarity = "Legendary", hp = 170000, reward = 28000, income = 9000, weight = 10, size = 3.4,
+				color = Color3.fromRGB(255, 245, 255), color2 = Color3.fromRGB(255, 150, 230), ears = "pointy",
+				extras = { horn = true, tail = true, glow = true, sparkle = true } },
+		},
+	},
+	{
+		name = "Zuckerland", unlockCost = 1500000, flee = 95, maxPets = 9, respawn = 5,
+		floorColor = Color3.fromRGB(255, 190, 220), floorMaterial = M.SmoothPlastic,
+		wallColor = Color3.fromRGB(255, 255, 255), accent = Color3.fromRGB(255, 100, 180), deco = "candy",
+		pets = {
+			{ name = "Gummibär", rarity = "Common", hp = 200000, reward = 35000, income = 10000, weight = 55, size = 2.8,
+				color = Color3.fromRGB(255, 60, 80), color2 = Color3.fromRGB(255, 150, 160), ears = "round", material = M.Glass, extras = {} },
+			{ name = "Zuckerhase", rarity = "Rare", hp = 400000, reward = 70000, income = 20000, weight = 35, size = 2.6,
+				color = Color3.fromRGB(255, 170, 220), color2 = Color3.fromRGB(255, 255, 255), ears = "long", extras = { sparkle = true } },
+			{ name = "Donut-Drache", rarity = "Epic", hp = 1000000, reward = 170000, income = 50000, weight = 10, size = 3.6,
+				color = Color3.fromRGB(240, 170, 90), color2 = Color3.fromRGB(255, 120, 200), ears = "none",
+				extras = { horns = true, wings = true, tail = true } },
+		},
+	},
+	{
+		name = "Weltraumstation", unlockCost = 12000000, flee = 120, maxPets = 9, respawn = 6,
+		floorColor = Color3.fromRGB(35, 40, 60), floorMaterial = M.DiamondPlate,
+		wallColor = Color3.fromRGB(70, 80, 110), accent = Color3.fromRGB(80, 255, 220), deco = "space",
+		pets = {
+			{ name = "Alien-Schleim", rarity = "Rare", hp = 1200000, reward = 200000, income = 60000, weight = 55, size = 2.8,
+				color = Color3.fromRGB(110, 255, 90), color2 = Color3.fromRGB(220, 255, 200), ears = "none", slime = true,
+				material = M.Neon, extras = { antenna = true, glow = true } },
+			{ name = "Mond-Katze", rarity = "Epic", hp = 2400000, reward = 400000, income = 120000, weight = 35, size = 2.8,
+				color = Color3.fromRGB(200, 205, 230), color2 = Color3.fromRGB(120, 130, 170), ears = "pointy",
+				extras = { tail = true, glow = true, halo = true } },
+			{ name = "Kometen-Drache", rarity = "Legendary", hp = 6000000, reward = 1000000, income = 300000, weight = 10, size = 3.8,
+				color = Color3.fromRGB(40, 70, 200), color2 = Color3.fromRGB(120, 230, 255), ears = "none",
+				extras = { horns = true, wings = true, tail = true, glow = true, sparkle = true } },
+		},
+	},
+	{
+		name = "Goldener Himmel", unlockCost = 100000000, flee = 150, maxPets = 9, respawn = 6,
+		floorColor = Color3.fromRGB(255, 230, 150), floorMaterial = M.Marble,
+		wallColor = Color3.fromRGB(255, 255, 255), accent = Color3.fromRGB(255, 220, 90), deco = "gold",
+		pets = {
+			{ name = "Goldener Hund", rarity = "Epic", hp = 7000000, reward = 1200000, income = 350000, weight = 55, size = 3,
+				color = Color3.fromRGB(255, 200, 50), color2 = Color3.fromRGB(255, 240, 180), ears = "round", material = M.Foil,
+				extras = { tail = true, glow = true } },
+			{ name = "Engels-Katze", rarity = "Legendary", hp = 15000000, reward = 2500000, income = 800000, weight = 35, size = 3,
+				color = Color3.fromRGB(255, 255, 255), color2 = Color3.fromRGB(255, 230, 160), ears = "pointy",
+				extras = { wings = true, halo = true, tail = true, glow = true } },
+			{ name = "Regenbogen-Phönix", rarity = "Mythic", hp = 40000000, reward = 7000000, income = 2000000, weight = 8, size = 3.6,
+				color = Color3.fromRGB(255, 80, 120), color2 = Color3.fromRGB(255, 220, 60), ears = "none", beak = true,
+				material = M.Neon, extras = { wings = true, tail = true, glow = true, sparkle = true, halo = true } },
+		},
+	},
+}
+
+-- Waffen: damage pro Schuss, cooldown in Sekunden, rangeBonus addiert sich zur trainierten Reichweite
+Config.Weapons = {
+	{ name = "Wasserpistole", damage = 5, cooldown = 0.35, rangeBonus = 0, cost = 0,
+		color = Color3.fromRGB(70, 160, 255), body = Color3.fromRGB(255, 220, 60), tier = 1 },
+	{ name = "Blaster", damage = 25, cooldown = 0.3, rangeBonus = 10, cost = 200,
+		color = Color3.fromRGB(255, 70, 70), body = Color3.fromRGB(60, 60, 70), tier = 2 },
+	{ name = "Laser-Gewehr", damage = 120, cooldown = 0.3, rangeBonus = 20, cost = 2500,
+		color = Color3.fromRGB(80, 255, 120), body = Color3.fromRGB(230, 230, 240), tier = 3 },
+	{ name = "Plasma-Kanone", damage = 700, cooldown = 0.3, rangeBonus = 30, cost = 20000,
+		color = Color3.fromRGB(190, 90, 255), body = Color3.fromRGB(40, 30, 60), tier = 4 },
+	{ name = "Frost-Werfer", damage = 4000, cooldown = 0.28, rangeBonus = 40, cost = 180000,
+		color = Color3.fromRGB(140, 235, 255), body = Color3.fromRGB(200, 230, 255), tier = 5 },
+	{ name = "Sternen-Blaster", damage = 25000, cooldown = 0.25, rangeBonus = 55, cost = 1400000,
+		color = Color3.fromRGB(255, 230, 90), body = Color3.fromRGB(30, 30, 80), tier = 6 },
+	{ name = "Meteor-Werfer", damage = 150000, cooldown = 0.25, rangeBonus = 70, cost = 11000000,
+		color = Color3.fromRGB(255, 120, 30), body = Color3.fromRGB(60, 25, 20), tier = 7 },
+	{ name = "Galaxie-Kanone", damage = 900000, cooldown = 0.2, rangeBonus = 90, cost = 90000000,
+		color = Color3.fromRGB(255, 90, 230), body = Color3.fromRGB(20, 10, 40), tier = 8 },
+	{ name = "Regenbogen-Laser", damage = 6000000, cooldown = 0.2, rangeBonus = 120, cost = 800000000,
+		color = Color3.fromRGB(255, 255, 255), body = Color3.fromRGB(255, 255, 255), tier = 9, rainbow = true },
+}
+
+-- Trainings-Plattformen: Stell dich drauf, um Reichweite zu trainieren
+Config.TrainingPads = {
+	{ name = "Training I", gain = 1, req = 0, color = Color3.fromRGB(120, 255, 120) },
+	{ name = "Training II", gain = 3, req = 120, color = Color3.fromRGB(80, 190, 255) },
+	{ name = "Training III", gain = 8, req = 300, color = Color3.fromRGB(200, 100, 255) },
+	{ name = "Meister-Training", gain = 20, req = 700, color = Color3.fromRGB(255, 190, 40) },
+}
+
+--[[
+	ROBUX-SHOP
+	1. Spiel auf Roblox veroeffentlichen
+	2. Auf create.roblox.com -> dein Spiel -> Monetarisierung:
+	   Developer Products und Game Passes anlegen
+	3. Die IDs hier bei "id" eintragen (statt 0)
+	"price" ist nur die Anzeige im Spiel - der echte Preis wird auf der Roblox-Webseite festgelegt.
+]]
+Config.DevProducts = {
+	{ key = "CoinsSmall", id = 0, name = "Kleiner Coin-Beutel", desc = "5 Minuten Einkommen (mind. 1.000)",
+		price = 25, kind = "coins", minutes = 5, min = 1000, icon = "coin" },
+	{ key = "CoinsMedium", id = 0, name = "Coin-Truhe", desc = "30 Minuten Einkommen (mind. 10.000)",
+		price = 99, kind = "coins", minutes = 30, min = 10000, icon = "coin" },
+	{ key = "CoinsLarge", id = 0, name = "Coin-Schatz", desc = "4 Stunden Einkommen (mind. 100.000)",
+		price = 399, kind = "coins", minutes = 240, min = 100000, icon = "coin" },
+	{ key = "Range100", id = 0, name = "+100 Reichweite", desc = "Sofort 100 Reichweite mehr",
+		price = 49, kind = "range", amount = 100, icon = "range" },
+}
+
+Config.GamePasses = {
+	{ key = "DoubleCoins", id = 0, name = "2x Coins", desc = "Doppelte Coins fuer immer", price = 199, icon = "coin" },
+	{ key = "DoubleTraining", id = 0, name = "2x Training", desc = "Doppelt so schnell trainieren", price = 149, icon = "range" },
+	{ key = "TurboFire", id = 0, name = "Turbo-Feuer", desc = "50% schneller schiessen", price = 249, icon = "fire" },
+	{ key = "GalaxyGun", id = 0, name = "Galaxie-Kanone", desc = "Sofort die Galaxie-Kanone", price = 499,
+		icon = "gun", weapon = "Galaxie-Kanone" },
+}
+
+---------------------------------------------------------------------------
+-- Hilfsfunktionen / Nachschlage-Tabellen
+---------------------------------------------------------------------------
+Config.PetByName = {}
+Config.PetArena = {}
+for i, arena in ipairs(Config.Arenas) do
+	for _, pet in ipairs(arena.pets) do
+		Config.PetByName[pet.name] = pet
+		Config.PetArena[pet.name] = i
+	end
+end
+
+Config.WeaponByName = {}
+for i, w in ipairs(Config.Weapons) do
+	w.index = i
+	Config.WeaponByName[w.name] = w
+end
+
+Config.ProductByKey = {}
+for _, p in ipairs(Config.DevProducts) do
+	Config.ProductByKey[p.key] = p
+end
+for _, p in ipairs(Config.GamePasses) do
+	p.isPass = true
+	Config.ProductByKey[p.key] = p
+end
+
+local suffixes = { "", "K", "Mio", "Mrd", "Bio", "Brd", "Tri" }
+function Config.Format(n)
+	n = math.floor(tonumber(n) or 0)
+	if n < 1000 then
+		return tostring(n)
+	end
+	local i = 1
+	local v = n
+	while v >= 1000 and i < #suffixes do
+		v = v / 1000
+		i = i + 1
+	end
+	if v >= 100 then
+		return string.format("%.0f%s", v, suffixes[i])
+	elseif v >= 10 then
+		return string.format("%.1f%s", v, suffixes[i])
+	end
+	return string.format("%.2f%s", v, suffixes[i])
+end
+
+return Config
+]]></ProtectedString>
+      </Properties>
+    </Item>
+    <Item class="ModuleScript" referent="RBX00000007">
+      <Properties>
+        <string name="Name">PetModels</string>
+        <ProtectedString name="Source"><![CDATA[--[[
+	Baut Pet-Modelle aus Parts (keine externen Assets noetig).
+	Das Modell schaut nach -Z, Pivot = Koerpermitte.
+]]
+
+local PetModels = {}
+
+local function newPart(model, shape, size, cf, color, material, name)
+	local p = Instance.new("Part")
+	p.Name = name or "Part"
+	p.Anchored = true
+	p.CanCollide = false
+	p.CanTouch = false
+	p.Shape = shape
+	p.Size = size
+	p.CFrame = cf
+	p.Color = color
+	p.Material = material
+	p.TopSurface = Enum.SurfaceType.Smooth
+	p.BottomSurface = Enum.SurfaceType.Smooth
+	p.Parent = model
+	return p
+end
+
+local BALL = Enum.PartType.Ball
+local BLOCK = Enum.PartType.Block
+local CYL = Enum.PartType.Cylinder
+
+function PetModels.Build(def, opts)
+	opts = opts or {}
+	local s = def.size
+	local extras = def.extras or {}
+	local mat = def.material or Enum.Material.SmoothPlastic
+	local c1 = def.color
+	local c2 = def.color2 or def.color
+	local model = Instance.new("Model")
+	model.Name = def.name
+
+	local function v(x, y, z)
+		return Vector3.new(x * s, y * s, z * s)
+	end
+	local function at(x, y, z)
+		return CFrame.new(x * s, y * s, z * s)
+	end
+
+	local body = newPart(model, BALL, v(1, 1, 1), at(0, 0, 0), c1, mat, "Body")
+	model.PrimaryPart = body
+
+	local headY, headZ, eyeY, eyeZ
+	if def.slime then
+		-- Schleim / Kaefer: nur ein runder Koerper
+		body.Size = v(1.15, 1.15, 1.15)
+		if mat == Enum.Material.Glass then
+			body.Transparency = 0.15
+		end
+		newPart(model, BALL, v(0.8, 0.8, 0.8), at(0, -0.15, -0.12), c2, mat, "Belly")
+		eyeY, eyeZ = 0.18, -0.5
+		headY, headZ = 0.15, -0.1
+	else
+		newPart(model, BALL, v(0.78, 0.78, 0.78), at(0, -0.12, -0.18), c2, mat, "Belly")
+		newPart(model, BALL, v(0.82, 0.82, 0.82), at(0, 0.5, -0.45), c1, mat, "Head")
+		newPart(model, BALL, v(0.5, 0.5, 0.5), at(0, 0.42, -0.72), c2, mat, "Snout")
+		headY, headZ = 0.5, -0.45
+		eyeY, eyeZ = 0.62, -0.8
+	end
+
+	-- Augen mit Glanzpunkt
+	for _, side in ipairs({ -1, 1 }) do
+		newPart(model, BALL, v(0.17, 0.17, 0.17), at(0.18 * side, eyeY, eyeZ), Color3.fromRGB(20, 20, 25),
+			Enum.Material.SmoothPlastic, "Eye")
+		newPart(model, BALL, v(0.06, 0.06, 0.06), at(0.16 * side, eyeY + 0.04, eyeZ - 0.07), Color3.new(1, 1, 1),
+			Enum.Material.Neon, "EyeShine")
+	end
+
+	-- Nase oder Schnabel
+	if def.beak then
+		newPart(model, BLOCK, v(0.22, 0.12, 0.3), at(0, eyeY - 0.17, eyeZ - 0.12), Color3.fromRGB(255, 160, 30),
+			Enum.Material.SmoothPlastic, "Beak")
+	elseif not def.slime then
+		newPart(model, BALL, v(0.11, 0.11, 0.11), at(0, 0.5, -0.97), Color3.fromRGB(60, 30, 40),
+			Enum.Material.SmoothPlastic, "Nose")
+	end
+
+	-- Ohren
+	local ears = def.ears or "none"
+	for _, side in ipairs({ -1, 1 }) do
+		if ears == "round" then
+			newPart(model, BALL, v(0.3, 0.3, 0.3), at(0.3 * side, headY + 0.38, headZ + 0.02), c1, mat, "Ear")
+			newPart(model, BALL, v(0.18, 0.18, 0.18), at(0.3 * side, headY + 0.38, headZ - 0.08), c2, mat, "EarInner")
+		elseif ears == "pointy" then
+			local cf = at(0.24 * side, headY + 0.42, headZ) * CFrame.Angles(0, 0, -0.35 * side)
+			newPart(model, BLOCK, v(0.22, 0.38, 0.08), cf, c1, mat, "Ear")
+			newPart(model, BLOCK, v(0.12, 0.25, 0.04), cf * CFrame.new(0, -0.03 * s, -0.05 * s), c2, mat, "EarInner")
+		elseif ears == "long" then
+			local cf = at(0.15 * side, headY + 0.62, headZ + 0.05) * CFrame.Angles(0.15, 0, -0.15 * side)
+			newPart(model, BLOCK, v(0.17, 0.68, 0.09), cf, c1, mat, "Ear")
+			newPart(model, BLOCK, v(0.09, 0.5, 0.04), cf * CFrame.new(0, 0, -0.05 * s), c2, mat, "EarInner")
+		end
+	end
+
+	-- Beine
+	if not def.slime then
+		for _, sx in ipairs({ -1, 1 }) do
+			for _, sz in ipairs({ -1, 1 }) do
+				newPart(model, BALL, v(0.3, 0.3, 0.3), at(0.27 * sx, -0.43, 0.25 * sz), c1, mat, "Leg")
+			end
+		end
+	end
+
+	-- Extras
+	if extras.tail then
+		newPart(model, BALL, v(0.32, 0.32, 0.32), at(0, 0.12, 0.55), c2, mat, "Tail")
+	end
+	if extras.horn then
+		newPart(model, BLOCK, v(0.09, 0.45, 0.09), at(0, headY + 0.5, headZ - 0.2) * CFrame.Angles(-0.4, 0, 0),
+			Color3.fromRGB(255, 215, 90), Enum.Material.Neon, "Horn")
+	end
+	if extras.horns then
+		for _, side in ipairs({ -1, 1 }) do
+			newPart(model, BLOCK, v(0.09, 0.36, 0.09), at(0.2 * side, headY + 0.42, headZ + 0.08) * CFrame.Angles(0.5, 0, -0.3 * side),
+				Color3.fromRGB(250, 240, 220), Enum.Material.SmoothPlastic, "Horn")
+		end
+	end
+	if extras.wings then
+		for _, side in ipairs({ -1, 1 }) do
+			local w = newPart(model, BLOCK, v(0.75, 0.06, 0.45), at(0.65 * side, 0.3, 0.05) * CFrame.Angles(0, 0, 0.45 * side),
+				c2, Enum.Material.Neon, "Wing")
+			w.Transparency = 0.15
+		end
+	end
+	if extras.antenna then
+		for _, side in ipairs({ -1, 1 }) do
+			newPart(model, BLOCK, v(0.05, 0.4, 0.05), at(0.15 * side, headY + 0.58, headZ) * CFrame.Angles(0, 0, -0.3 * side),
+				c2, Enum.Material.SmoothPlastic, "Antenna")
+			newPart(model, BALL, v(0.14, 0.14, 0.14), at(0.21 * side, headY + 0.78, headZ), c2, Enum.Material.Neon, "AntennaTip")
+		end
+	end
+	if extras.halo then
+		local halo = newPart(model, CYL, v(0.05, 0.55, 0.55), at(0, headY + 0.65, headZ) * CFrame.Angles(0, 0, math.rad(90)),
+			Color3.fromRGB(255, 230, 120), Enum.Material.Neon, "Halo")
+		halo.Transparency = 0.2
+	end
+	if extras.glow then
+		local light = Instance.new("PointLight")
+		light.Color = c1
+		light.Range = math.clamp(s * 4, 8, 16)
+		light.Brightness = 1.6
+		light.Shadows = false
+		light.Parent = body
+	end
+	if extras.sparkle then
+		local pe = Instance.new("ParticleEmitter")
+		pe.Texture = "rbxasset://textures/particles/sparkles_main.dds"
+		pe.Color = ColorSequence.new(c2, Color3.new(1, 1, 1))
+		pe.LightEmission = 1
+		pe.Rate = 6
+		pe.Lifetime = NumberRange.new(0.6, 1.2)
+		pe.Speed = NumberRange.new(1, 3)
+		pe.SpreadAngle = Vector2.new(180, 180)
+		pe.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.35), NumberSequenceKeypoint.new(1, 0) })
+		pe.Parent = body
+	end
+
+	-- Mythische Pets bekommen eine Aura
+	if def.rarity == "Mythic" or def.rarity == "Legendary" then
+		local aura = Instance.new("ParticleEmitter")
+		aura.Texture = "rbxasset://textures/particles/sparkles_main.dds"
+		aura.Color = ColorSequence.new(c1)
+		aura.LightEmission = 0.8
+		aura.Rate = 4
+		aura.Lifetime = NumberRange.new(1, 1.5)
+		aura.Speed = NumberRange.new(0.5, 1)
+		aura.SpreadAngle = Vector2.new(180, 180)
+		aura.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.5), NumberSequenceKeypoint.new(1, 0) })
+		aura.Parent = body
+	end
+
+	-- Unsichtbare Trefferzone (macht das Zielen leichter)
+	if not opts.display then
+		local hitbox = newPart(model, BALL, v(1.7, 1.7, 1.7), at(0, 0.2, -0.15), Color3.new(1, 1, 1),
+			Enum.Material.SmoothPlastic, "Hitbox")
+		hitbox.Transparency = 1
+		hitbox.CastShadow = false
+	end
+
+	return model
+end
+
+-- Hoehe des Pivots ueber dem Boden
+function PetModels.GroundOffset(def)
+	if def.slime then
+		return def.size * 0.55
+	end
+	return def.size * 0.58
+end
+
+return PetModels
+]]></ProtectedString>
+      </Properties>
+    </Item>
+    <Item class="ModuleScript" referent="RBX00000008">
+      <Properties>
+        <string name="Name">WeaponModels</string>
+        <ProtectedString name="Source"><![CDATA[--[[
+	Baut Waffen-Modelle aus Parts.
+	Build(w)            -> Tool (zum Ausruesten)
+	BuildDisplay(w, cf) -> verankertes Modell (fuer den Waffenladen)
+	Lauf zeigt nach -Z, Griff liegt im Ursprung.
+]]
+
+local WeaponModels = {}
+
+local function rainbowAt(t)
+	return Color3.fromHSV(t % 1, 0.8, 1)
+end
+
+-- Liefert eine Liste von Teil-Beschreibungen relativ zum Griff
+local function layout(w)
+	local tier = w.tier or 1
+	local len = 1.6 + tier * 0.18
+	local thick = 0.4 + tier * 0.03
+	local parts = {
+		{ name = "Body", shape = Enum.PartType.Block, size = Vector3.new(thick, 0.5, len),
+			cf = CFrame.new(0, 0.55, -len / 2 + 0.3), color = w.body, mat = Enum.Material.Metal },
+		{ name = "Barrel", shape = Enum.PartType.Cylinder, size = Vector3.new(len * 0.55, 0.32, 0.32),
+			cf = CFrame.new(0, 0.6, -len + 0.15) * CFrame.Angles(0, math.rad(90), 0), color = w.body, mat = Enum.Material.Metal },
+		{ name = "Stripe", shape = Enum.PartType.Block, size = Vector3.new(thick + 0.04, 0.1, len * 0.7),
+			cf = CFrame.new(0, 0.62, -len / 2 + 0.2), color = w.color, mat = Enum.Material.Neon },
+		{ name = "Tip", shape = Enum.PartType.Ball, size = Vector3.new(0.42, 0.42, 0.42),
+			cf = CFrame.new(0, 0.6, -len * 1.28 + 0.1), color = w.color, mat = Enum.Material.Neon },
+	}
+	if tier >= 3 then
+		table.insert(parts, { name = "Scope", shape = Enum.PartType.Cylinder, size = Vector3.new(0.7, 0.22, 0.22),
+			cf = CFrame.new(0, 0.95, -0.4) * CFrame.Angles(0, math.rad(90), 0), color = Color3.fromRGB(30, 30, 35), mat = Enum.Material.Metal })
+	end
+	if tier >= 4 then
+		for _, side in ipairs({ -1, 1 }) do
+			table.insert(parts, { name = "Fin", shape = Enum.PartType.Block, size = Vector3.new(0.06, 0.4, 0.6),
+				cf = CFrame.new(side * (thick / 2 + 0.05), 0.6, -len * 0.55), color = w.color, mat = Enum.Material.Neon })
+		end
+	end
+	if tier >= 6 then
+		table.insert(parts, { name = "Core", shape = Enum.PartType.Ball, size = Vector3.new(0.55, 0.55, 0.55),
+			cf = CFrame.new(0, 0.6, 0.15), color = w.color, mat = Enum.Material.Neon })
+	end
+	return parts
+end
+
+local function styleRainbow(model, w)
+	if not w.rainbow then
+		return
+	end
+	local i = 0
+	for _, p in ipairs(model:GetDescendants()) do
+		if p:IsA("BasePart") then
+			i = i + 1
+			p.Color = rainbowAt(i * 0.13)
+		end
+	end
+end
+
+function WeaponModels.Build(w)
+	local tool = Instance.new("Tool")
+	tool.Name = w.name
+	tool.CanBeDropped = false
+	tool.RequiresHandle = true
+	tool.ToolTip = w.name .. " - Schaden " .. tostring(w.damage)
+	tool:SetAttribute("Weapon", w.name)
+
+	local handle = Instance.new("Part")
+	handle.Name = "Handle"
+	handle.Size = Vector3.new(0.35, 0.9, 0.45)
+	handle.Color = w.body
+	handle.Material = Enum.Material.SmoothPlastic
+	handle.CanCollide = false
+	handle.Massless = true
+	handle.CFrame = CFrame.new()
+	handle.Parent = tool
+
+	for _, d in ipairs(layout(w)) do
+		local p = Instance.new("Part")
+		p.Name = d.name
+		p.Shape = d.shape
+		p.Size = d.size
+		p.CFrame = handle.CFrame * d.cf
+		p.Color = d.color
+		p.Material = d.mat
+		p.CanCollide = false
+		p.CanQuery = false
+		p.Massless = true
+		p.CastShadow = false
+		p.Parent = tool
+		local weld = Instance.new("WeldConstraint")
+		weld.Part0 = handle
+		weld.Part1 = p
+		weld.Parent = p
+		if d.name == "Tip" then
+			local light = Instance.new("PointLight")
+			light.Color = w.color
+			light.Range = 6
+			light.Brightness = 2
+			light.Parent = p
+		end
+	end
+	styleRainbow(tool, w)
+	return tool
+end
+
+function WeaponModels.BuildDisplay(w, cf, scale)
+	scale = scale or 1.8
+	local model = Instance.new("Model")
+	model.Name = w.name
+	local grip = Instance.new("Part")
+	grip.Name = "Grip"
+	grip.Anchored = true
+	grip.CanCollide = false
+	grip.Size = Vector3.new(0.35, 0.9, 0.45) * scale
+	grip.CFrame = cf
+	grip.Color = w.body
+	grip.Parent = model
+	model.PrimaryPart = grip
+	for _, d in ipairs(layout(w)) do
+		local p = Instance.new("Part")
+		p.Name = d.name
+		p.Shape = d.shape
+		p.Size = d.size * scale
+		local rel = d.cf
+		p.CFrame = cf * (CFrame.new(rel.Position * scale) * (rel - rel.Position))
+		p.Color = d.color
+		p.Material = d.mat
+		p.Anchored = true
+		p.CanCollide = false
+		p.Parent = model
+	end
+	styleRainbow(model, w)
+	return model
+end
+
+return WeaponModels
+]]></ProtectedString>
+      </Properties>
+    </Item>
+  </Item>
+  <Item class="ServerScriptService" referent="RBX00000014">
+    <Properties>
+      <string name="Name">ServerScriptService</string>
+    </Properties>
+    <Item class="Script" referent="RBX0000000A">
+      <Properties>
+        <string name="Name">Main</string>
+        <ProtectedString name="Source"><![CDATA[--[[
+	PET ARENA SHOOTER - Server-Hauptscript
+	Baut die Map, startet alle Systeme und verwaltet Spieler.
+]]
+
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local Modules = script.Parent:WaitForChild("Modules")
+local Config = require(ReplicatedStorage:WaitForChild("Config"))
+local MapBuilder = require(Modules:WaitForChild("MapBuilder"))
+local DataService = require(Modules:WaitForChild("DataService"))
+local PetService = require(Modules:WaitForChild("PetService"))
+local BaseService = require(Modules:WaitForChild("BaseService"))
+local CombatService = require(Modules:WaitForChild("CombatService"))
+local TrainingService = require(Modules:WaitForChild("TrainingService"))
+local ShopService = require(Modules:WaitForChild("ShopService"))
+local GraphicsService = require(Modules:WaitForChild("GraphicsService"))
+
+-- Remotes anlegen
+local remoteFolder = Instance.new("Folder")
+remoteFolder.Name = "Remotes"
+local Remotes = {}
+for _, name in ipairs({
+	"Snapshot", "Notify", "ShotFX", "HitFX", -- Server -> Client
+	"Shoot", "PetAction", "EquipWeapon", "Teleport", "BuyRobux", "UnlockArena", "Ready", -- Client -> Server
+}) do
+	local ev = Instance.new("RemoteEvent")
+	ev.Name = name
+	ev.Parent = remoteFolder
+	Remotes[name] = ev
+end
+
+GraphicsService.Apply()
+local Map = MapBuilder.Build()
+remoteFolder.Parent = ReplicatedStorage
+
+DataService.SetRemotes(Remotes)
+BaseService.Init(Map, DataService, Remotes)
+PetService.Init(Map, DataService, Remotes, BaseService)
+CombatService.Init(Map, DataService, Remotes, PetService)
+TrainingService.Init(Map, DataService, Remotes)
+ShopService.Init(Map, DataService, Remotes, BaseService)
+DataService.StartAutosave()
+
+---------------------------------------------------------------------------
+-- Spieler
+---------------------------------------------------------------------------
+local function onCharacter(player, character)
+	local hum = character:WaitForChild("Humanoid", 10)
+	if hum then
+		hum.WalkSpeed = 22
+		hum.JumpPower = 55
+	end
+	task.wait()
+	ShopService.GiveWeapon(player)
+end
+
+local function onPlayerAdded(player)
+	DataService.Load(player)
+	if not player.Parent then
+		return
+	end
+	ShopService.LoadPasses(player)
+	BaseService.AssignPlot(player)
+	BaseService.RecalcIncome(player)
+	DataService.Sync(player, true)
+
+	player.CharacterAdded:Connect(function(character)
+		onCharacter(player, character)
+	end)
+	if player.Character then
+		task.spawn(onCharacter, player, player.Character)
+	end
+	DataService.Notify(player, "Willkommen! Lauf nach vorne in die Arenen und schieße Pets ab! 🐾", Color3.fromRGB(140, 220, 255))
+end
+
+Players.PlayerAdded:Connect(onPlayerAdded)
+for _, player in ipairs(Players:GetPlayers()) do
+	task.spawn(onPlayerAdded, player)
+end
+
+Players.PlayerRemoving:Connect(function(player)
+	BaseService.ReleasePlot(player)
+	DataService.Release(player)
+end)
+
+Remotes.Ready.OnServerEvent:Connect(function(player)
+	DataService.Sync(player, true)
+end)
+
+---------------------------------------------------------------------------
+-- Teleport
+---------------------------------------------------------------------------
+Remotes.Teleport.OnServerEvent:Connect(function(player, where, index)
+	local char = player.Character
+	local hrp = char and char:FindFirstChild("HumanoidRootPart")
+	if not hrp or type(where) ~= "string" then
+		return
+	end
+	local cf
+	if where == "Base" then
+		local rt = DataService.Runtime(player)
+		local plot = rt and rt.Plot and Map.Plots[rt.Plot]
+		cf = plot and plot.spawn
+	elseif where == "Arena" and type(index) == "number" then
+		if not DataService.IsArenaUnlocked(player, index) then
+			DataService.Notify(player, "🔒 Arena " .. index .. " ist noch gesperrt!", Color3.fromRGB(255, 120, 120), "tplock")
+			return
+		end
+		cf = Map.Locations["Arena" .. index]
+	elseif where == "Hub" or where == "Training" or where == "Weapons" or where == "Robux" then
+		cf = Map.Locations[where]
+	end
+	if cf then
+		char:PivotTo(cf)
+	end
+end)
+
+-- Wer ins Wasser faellt, kommt zurueck zum Hub
+task.spawn(function()
+	while true do
+		task.wait(0.5)
+		for _, player in ipairs(Players:GetPlayers()) do
+			local char = player.Character
+			local hrp = char and char:FindFirstChild("HumanoidRootPart")
+			if hrp and hrp.Position.Y < Map.KillY then
+				char:PivotTo(Map.Locations.Hub)
+				DataService.Notify(player, "Platsch! Zurück zum Start.", Color3.fromRGB(120, 200, 255), "water")
+			end
+		end
+	end
+end)
+
+print("[PetArenaShooter] Map gebaut - " .. #Config.Arenas .. " Arenen bereit!")
+]]></ProtectedString>
+      </Properties>
+    </Item>
+    <Item class="Folder" referent="RBX0000000B">
+      <Properties><string name="Name">Modules</string></Properties>
+      <Item class="ModuleScript" referent="RBX0000000C">
+        <Properties>
+          <string name="Name">BaseService</string>
+          <ProtectedString name="Source"><![CDATA[--[[
+	Bases: Jeder Spieler bekommt eine Base mit Sockeln.
+	Platzierte Pets bringen jede Sekunde Coins.
+]]
+
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local Config = require(ReplicatedStorage:WaitForChild("Config"))
+local PetModels = require(ReplicatedStorage:WaitForChild("PetModels"))
+
+local BaseService = {}
+
+local Data, Remotes, Map
+
+local function plotOf(player)
+	local rt = Data.Runtime(player)
+	return rt and rt.Plot and Map.Plots[rt.Plot]
+end
+
+local function findPet(prof, uid)
+	for _, pet in ipairs(prof.Pets) do
+		if pet.u == uid then
+			return pet
+		end
+	end
+	return nil
+end
+
+local function petAtSlot(prof, slot)
+	for _, pet in ipairs(prof.Pets) do
+		if pet.s == slot then
+			return pet
+		end
+	end
+	return nil
+end
+
+local function freeSlot(prof)
+	for slot = 1, Config.PedestalsPerPlot do
+		if not petAtSlot(prof, slot) then
+			return slot
+		end
+	end
+	return nil
+end
+
+local function recalcIncome(player)
+	local prof = Data.Get(player)
+	local rt = Data.Runtime(player)
+	if not prof or not rt then
+		return
+	end
+	local sum = 0
+	for _, pet in ipairs(prof.Pets) do
+		if pet.s > 0 then
+			local def = Config.PetByName[pet.n]
+			if def then
+				sum = sum + def.income
+			end
+		end
+	end
+	rt.Income = sum * Data.CoinMultiplier(player)
+end
+
+local function updatePrompts(plot, prof)
+	for slot, ped in ipairs(plot.pedestals) do
+		local pet = prof and petAtSlot(prof, slot)
+		ped.prompt.ActionText = pet and "Pet entfernen" or "Pet platzieren"
+		ped.prompt.ObjectText = pet and pet.n or ("Sockel " .. slot)
+	end
+end
+
+function BaseService.RefreshDisplays(player)
+	local plot = plotOf(player)
+	local prof = Data.Get(player)
+	if not plot or not prof then
+		return
+	end
+	for _, m in pairs(plot.displays) do
+		m:Destroy()
+	end
+	plot.displays = {}
+	for _, pet in ipairs(prof.Pets) do
+		if pet.s > 0 and plot.pedestals[pet.s] then
+			local def = Config.PetByName[pet.n]
+			local ped = plot.pedestals[pet.s]
+			local model = PetModels.Build(def, { display = true })
+			local y = ped.top.Y + PetModels.GroundOffset(def)
+			model:PivotTo(CFrame.new(ped.top.X, y, ped.top.Z) * CFrame.Angles(0, math.rad(180), 0))
+			model:SetAttribute("SpinSpeed", 0.6)
+			game:GetService("CollectionService"):AddTag(model, "Spin")
+			local bb = Instance.new("BillboardGui")
+			bb.Size = UDim2.fromOffset(140, 40)
+			bb.StudsOffset = Vector3.new(0, def.size * 0.9 + 1, 0)
+			bb.MaxDistance = 80
+			bb.LightInfluence = 0
+			bb.Adornee = model.PrimaryPart
+			local t = Instance.new("TextLabel")
+			t.Size = UDim2.fromScale(1, 1)
+			t.BackgroundTransparency = 1
+			t.Text = def.name .. "\n+" .. Config.Format(def.income * Data.CoinMultiplier(player)) .. "/s"
+			t.TextColor3 = Config.Rarities[def.rarity].color
+			t.TextScaled = true
+			t.Font = Enum.Font.FredokaOne
+			local s = Instance.new("UIStroke")
+			s.Thickness = 2
+			s.Parent = t
+			t.Parent = bb
+			bb.Parent = model
+			model.Parent = plot.model
+			plot.displays[pet.s] = model
+		end
+	end
+	updatePrompts(plot, prof)
+	recalcIncome(player)
+end
+
+local function changed(player)
+	BaseService.RefreshDisplays(player)
+	Data.Sync(player, true)
+end
+
+function BaseService.Place(player, uid, slot)
+	local prof = Data.Get(player)
+	if not prof then
+		return
+	end
+	local pet = findPet(prof, uid)
+	if not pet or pet.s > 0 then
+		return
+	end
+	slot = slot or freeSlot(prof)
+	if not slot then
+		Data.Notify(player, "Alle Sockel sind belegt! Entferne zuerst ein Pet.", Color3.fromRGB(255, 160, 80))
+		return
+	end
+	if petAtSlot(prof, slot) then
+		return
+	end
+	pet.s = slot
+	changed(player)
+end
+
+function BaseService.Remove(player, uid)
+	local prof = Data.Get(player)
+	local pet = prof and findPet(prof, uid)
+	if pet and pet.s > 0 then
+		pet.s = 0
+		changed(player)
+	end
+end
+
+function BaseService.Sell(player, uid)
+	local prof = Data.Get(player)
+	if not prof then
+		return
+	end
+	for i, pet in ipairs(prof.Pets) do
+		if pet.u == uid then
+			local def = Config.PetByName[pet.n]
+			local value = def.income * Config.SellMultiplier
+			table.remove(prof.Pets, i)
+			Data.AddCoins(player, value)
+			Data.Notify(player, def.name .. " verkauft: +" .. Config.Format(value) .. " Coins", Color3.fromRGB(255, 220, 90))
+			changed(player)
+			return
+		end
+	end
+end
+
+-- Platziert die besten Pets (hoechstes Einkommen) auf alle Sockel
+function BaseService.PlaceBest(player)
+	local prof = Data.Get(player)
+	if not prof then
+		return
+	end
+	local sorted = {}
+	for _, pet in ipairs(prof.Pets) do
+		pet.s = 0
+		table.insert(sorted, pet)
+	end
+	table.sort(sorted, function(a, b)
+		return Config.PetByName[a.n].income > Config.PetByName[b.n].income
+	end)
+	for i = 1, math.min(Config.PedestalsPerPlot, #sorted) do
+		sorted[i].s = i
+	end
+	changed(player)
+	Data.Notify(player, "✨ Beste Pets platziert!", Color3.fromRGB(140, 255, 160))
+end
+
+-- Wird nach einem Fang aufgerufen: platziert automatisch, wenn ein Sockel frei ist
+function BaseService.AutoPlaceIfFree(player, uid)
+	local prof = Data.Get(player)
+	if prof and freeSlot(prof) then
+		local pet = findPet(prof, uid)
+		if pet then
+			pet.s = freeSlot(prof)
+			BaseService.RefreshDisplays(player)
+		end
+	end
+end
+
+function BaseService.AssignPlot(player)
+	for _, plot in ipairs(Map.Plots) do
+		if not plot.owner then
+			plot.owner = player
+			plot.label.Text = player.DisplayName .. "s Base"
+			Data.Runtime(player).Plot = plot.index
+			BaseService.RefreshDisplays(player)
+			return plot
+		end
+	end
+	Data.Notify(player, "Alle Bases sind belegt.", Color3.fromRGB(255, 120, 120))
+	return nil
+end
+
+function BaseService.ReleasePlot(player)
+	for _, plot in ipairs(Map.Plots) do
+		if plot.owner == player then
+			plot.owner = nil
+			plot.label.Text = "Freie Base"
+			for _, m in pairs(plot.displays) do
+				m:Destroy()
+			end
+			plot.displays = {}
+			updatePrompts(plot, nil)
+		end
+	end
+end
+
+function BaseService.Init(map, data, remotes)
+	Map, Data, Remotes = map, data, remotes
+
+	-- Sockel-Prompts
+	for _, plot in ipairs(Map.Plots) do
+		for slot, ped in ipairs(plot.pedestals) do
+			ped.prompt.Triggered:Connect(function(player)
+				if plot.owner ~= player then
+					Data.Notify(player, "Das ist nicht deine Base!", Color3.fromRGB(255, 120, 120), "notyours")
+					return
+				end
+				local prof = Data.Get(player)
+				local current = petAtSlot(prof, slot)
+				if current then
+					BaseService.Remove(player, current.u)
+					return
+				end
+				-- bestes nicht platziertes Pet waehlen
+				local best
+				for _, pet in ipairs(prof.Pets) do
+					if pet.s == 0 and (not best or Config.PetByName[pet.n].income > Config.PetByName[best.n].income) then
+						best = pet
+					end
+				end
+				if best then
+					BaseService.Place(player, best.u, slot)
+				else
+					Data.Notify(player, "Keine freien Pets! Schieße Pets in den Arenen ab.", Color3.fromRGB(255, 200, 80), "nopets")
+				end
+			end)
+		end
+	end
+
+	Remotes.PetAction.OnServerEvent:Connect(function(player, action, uid)
+		if action == "place" and type(uid) == "number" then
+			BaseService.Place(player, uid)
+		elseif action == "remove" and type(uid) == "number" then
+			BaseService.Remove(player, uid)
+		elseif action == "sell" and type(uid) == "number" then
+			BaseService.Sell(player, uid)
+		elseif action == "placeBest" then
+			BaseService.PlaceBest(player)
+		end
+	end)
+
+	-- Einkommen jede Sekunde
+	task.spawn(function()
+		while true do
+			task.wait(1)
+			for _, player in ipairs(Players:GetPlayers()) do
+				local rt = Data.Runtime(player)
+				if rt and rt.Income > 0 then
+					Data.AddCoins(player, rt.Income)
+					Data.Sync(player, false)
+				end
+			end
+		end
+	end)
+end
+
+BaseService.RecalcIncome = recalcIncome
+
+return BaseService
+]]></ProtectedString>
+        </Properties>
+      </Item>
+      <Item class="ModuleScript" referent="RBX0000000D">
+        <Properties>
+          <string name="Name">CombatService</string>
+          <ProtectedString name="Source"><![CDATA[--[[
+	Schiessen: Der Client meldet die Zielposition, der Server prueft
+	Feuerrate und Reichweite und macht den Raycast.
+]]
+
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local Config = require(ReplicatedStorage:WaitForChild("Config"))
+
+local CombatService = {}
+
+local Data, Remotes, Map, PetService
+
+function CombatService.Range(player, weapon)
+	local prof = Data.Get(player)
+	if not prof then
+		return 0
+	end
+	return prof.Range + (weapon and weapon.rangeBonus or 0)
+end
+
+local function onShoot(player, target)
+	if typeof(target) ~= "Vector3" then
+		return
+	end
+	local prof = Data.Get(player)
+	local rt = Data.Runtime(player)
+	if not prof or not rt then
+		return
+	end
+	local char = player.Character
+	local head = char and char:FindFirstChild("Head")
+	local hum = char and char:FindFirstChildOfClass("Humanoid")
+	if not head or not hum or hum.Health <= 0 then
+		return
+	end
+	local tool = char:FindFirstChildOfClass("Tool")
+	local weapon = tool and Config.WeaponByName[tool:GetAttribute("Weapon") or ""]
+	if not weapon then
+		return
+	end
+
+	local cooldown = weapon.cooldown * (rt.Passes.TurboFire and 0.66 or 1)
+	local now = os.clock()
+	if now - rt.LastShot < cooldown * 0.8 then
+		return
+	end
+	rt.LastShot = now
+
+	local origin = head.Position
+	local dir = target - origin
+	if dir.Magnitude < 0.5 then
+		return
+	end
+	local range = CombatService.Range(player, weapon)
+
+	local exclude = {}
+	for _, p in ipairs(Players:GetPlayers()) do
+		if p.Character then
+			table.insert(exclude, p.Character)
+		end
+	end
+	-- Freigeschaltete Tore blockieren keine Schuesse
+	for i, arena in ipairs(Map.Arenas) do
+		if arena.gate and Data.IsArenaUnlocked(player, i) then
+			table.insert(exclude, arena.gate)
+		end
+	end
+	local params = RaycastParams.new()
+	params.FilterType = Enum.RaycastFilterType.Exclude
+	params.FilterDescendantsInstances = exclude
+
+	local result = workspace:Raycast(origin, dir.Unit * range, params)
+	local endPos = result and result.Position or (origin + dir.Unit * range)
+	local tip = tool:FindFirstChild("Tip")
+	Remotes.ShotFX:FireAllClients(player, tip and tip.Position or origin, endPos, weapon.color)
+
+	if result then
+		local model = result.Instance:FindFirstAncestorOfClass("Model")
+		if model and model:GetAttribute("WildPet") then
+			local ok, killed, dealt = PetService.Damage(model, player, weapon.damage)
+			if ok then
+				Remotes.HitFX:FireClient(player, endPos, "-" .. Config.Format(dealt), killed and Color3.fromRGB(255, 220, 60) or Color3.new(1, 1, 1))
+			end
+		end
+	end
+end
+
+function CombatService.Init(map, data, remotes, petService)
+	Map, Data, Remotes, PetService = map, data, remotes, petService
+	Remotes.Shoot.OnServerEvent:Connect(onShoot)
+end
+
+return CombatService
+]]></ProtectedString>
+        </Properties>
+      </Item>
+      <Item class="ModuleScript" referent="RBX0000000E">
+        <Properties>
+          <string name="Name">DataService</string>
+          <ProtectedString name="Source"><![CDATA[--[[
+	Spielerdaten: Laden, Speichern (DataStore), Leaderstats, Sync zum Client.
+	Im Studio muss "Studio Access to API Services" aktiviert sein, damit gespeichert wird.
+]]
+
+local Players = game:GetService("Players")
+local DataStoreService = game:GetService("DataStoreService")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local Config = require(ReplicatedStorage:WaitForChild("Config"))
+
+local DataService = {}
+
+local store
+pcall(function()
+	store = DataStoreService:GetDataStore(Config.SaveKey)
+end)
+
+local profiles = {}
+local runtime = {}
+local remotes
+
+local function defaultProfile()
+	return {
+		Coins = Config.StartCoins,
+		Range = Config.StartRange,
+		Pets = {}, -- { u = uid, n = petName, s = slot (0 = nicht platziert) }
+		NextUid = 1,
+		Weapons = { [Config.Weapons[1].name] = true },
+		Equipped = Config.Weapons[1].name,
+		Unlocked = { ["1"] = true },
+		Kills = 0,
+		Receipts = {},
+	}
+end
+
+local function reconcile(p)
+	for k, v in pairs(defaultProfile()) do
+		if p[k] == nil then
+			p[k] = v
+		end
+	end
+	-- Unbekannte Pets (z.B. nach Config-Aenderung) entfernen
+	local clean = {}
+	for _, pet in ipairs(p.Pets) do
+		if Config.PetByName[pet.n] then
+			table.insert(clean, pet)
+		end
+	end
+	p.Pets = clean
+	if not Config.WeaponByName[p.Equipped] then
+		p.Equipped = Config.Weapons[1].name
+	end
+	return p
+end
+
+function DataService.SetRemotes(r)
+	remotes = r
+end
+
+function DataService.Get(player)
+	return profiles[player]
+end
+
+function DataService.Runtime(player)
+	return runtime[player]
+end
+
+function DataService.Load(player)
+	local data
+	local loadFailed = false
+	if store then
+		loadFailed = true
+		for _ = 1, 3 do
+			local ok, res = pcall(function()
+				return store:GetAsync("u_" .. player.UserId)
+			end)
+			if ok then
+				data = res
+				loadFailed = false
+				break
+			end
+			warn("[Data] Laden fehlgeschlagen: " .. tostring(res))
+			task.wait(1.5)
+		end
+	end
+	if type(data) ~= "table" then
+		data = defaultProfile()
+	end
+	profiles[player] = reconcile(data)
+	runtime[player] = {
+		Passes = {},
+		Income = 0,
+		LastShot = 0,
+		LastNotify = {},
+		NoSave = loadFailed, -- nie ueberschreiben, wenn das Laden fehlschlug
+	}
+
+	local ls = Instance.new("Folder")
+	ls.Name = "leaderstats"
+	local coins = Instance.new("StringValue")
+	coins.Name = "Coins"
+	coins.Parent = ls
+	local range = Instance.new("StringValue")
+	range.Name = "Reichweite"
+	range.Parent = ls
+	local pets = Instance.new("IntValue")
+	pets.Name = "Abschüsse"
+	pets.Parent = ls
+	ls.Parent = player
+	return profiles[player]
+end
+
+function DataService.Save(player)
+	local prof = profiles[player]
+	local rt = runtime[player]
+	if not prof or not store or (rt and rt.NoSave) then
+		return
+	end
+	local ok, err = pcall(function()
+		store:SetAsync("u_" .. player.UserId, prof)
+	end)
+	if not ok then
+		warn("[Data] Speichern fehlgeschlagen: " .. tostring(err))
+	end
+end
+
+function DataService.Release(player)
+	DataService.Save(player)
+	profiles[player] = nil
+	runtime[player] = nil
+end
+
+function DataService.IsArenaUnlocked(player, i)
+	local prof = profiles[player]
+	return prof ~= nil and prof.Unlocked[tostring(i)] == true
+end
+
+function DataService.CoinMultiplier(player)
+	local rt = runtime[player]
+	return (rt and rt.Passes.DoubleCoins) and 2 or 1
+end
+
+function DataService.AddCoins(player, amount)
+	local prof = profiles[player]
+	if prof then
+		prof.Coins = prof.Coins + amount
+	end
+end
+
+function DataService.SpendCoins(player, amount)
+	local prof = profiles[player]
+	if prof and prof.Coins >= amount then
+		prof.Coins = prof.Coins - amount
+		return true
+	end
+	return false
+end
+
+-- Fuegt ein Pet ins Inventar ein. Gibt uid zurueck oder nil wenn voll.
+function DataService.AddPet(player, petName)
+	local prof = profiles[player]
+	if not prof or #prof.Pets >= Config.MaxPets then
+		return nil
+	end
+	local uid = prof.NextUid
+	prof.NextUid = uid + 1
+	table.insert(prof.Pets, { u = uid, n = petName, s = 0 })
+	return uid
+end
+
+function DataService.Notify(player, text, color, throttleKey)
+	local rt = runtime[player]
+	if throttleKey and rt then
+		local last = rt.LastNotify[throttleKey]
+		if last and os.clock() - last < 2.5 then
+			return
+		end
+		rt.LastNotify[throttleKey] = os.clock()
+	end
+	if remotes then
+		remotes.Notify:FireClient(player, text, color)
+	end
+end
+
+function DataService.Sync(player, full)
+	local prof = profiles[player]
+	local rt = runtime[player]
+	if not prof or not rt then
+		return
+	end
+	local ls = player:FindFirstChild("leaderstats")
+	if ls then
+		ls.Coins.Value = Config.Format(prof.Coins)
+		ls["Reichweite"].Value = Config.Format(prof.Range)
+		ls["Abschüsse"].Value = prof.Kills
+	end
+	if not remotes then
+		return
+	end
+	if full then
+		remotes.Snapshot:FireClient(player, {
+			full = true,
+			Coins = prof.Coins,
+			Range = prof.Range,
+			Income = rt.Income,
+			Pets = prof.Pets,
+			Weapons = prof.Weapons,
+			Equipped = prof.Equipped,
+			Unlocked = prof.Unlocked,
+			Passes = rt.Passes,
+			Plot = rt.Plot,
+			Kills = prof.Kills,
+		})
+	else
+		remotes.Snapshot:FireClient(player, {
+			full = false,
+			Coins = prof.Coins,
+			Range = prof.Range,
+			Income = rt.Income,
+			Kills = prof.Kills,
+		})
+	end
+end
+
+function DataService.StartAutosave()
+	task.spawn(function()
+		while true do
+			task.wait(90)
+			for _, player in ipairs(Players:GetPlayers()) do
+				task.spawn(DataService.Save, player)
+			end
+		end
+	end)
+	game:BindToClose(function()
+		for _, player in ipairs(Players:GetPlayers()) do
+			task.spawn(DataService.Save, player)
+		end
+		task.wait(3)
+	end)
+end
+
+return DataService
+]]></ProtectedString>
+        </Properties>
+      </Item>
+      <Item class="ModuleScript" referent="RBX0000000F">
+        <Properties>
+          <string name="Name">GraphicsService</string>
+          <ProtectedString name="Source"><![CDATA[--[[
+	Grafik auf Maximum: Future-Beleuchtung (im Place-File gesetzt), Atmosphaere,
+	Bloom, SunRays, Farbkorrektur, Tiefenunschaerfe, Wolken.
+]]
+
+local Lighting = game:GetService("Lighting")
+
+local GraphicsService = {}
+
+local function ensure(className, name, parent)
+	local obj = parent:FindFirstChild(name)
+	if not obj then
+		obj = Instance.new(className)
+		obj.Name = name
+		obj.Parent = parent
+	end
+	return obj
+end
+
+function GraphicsService.Apply()
+	Lighting.ClockTime = 15.2
+	Lighting.GeographicLatitude = 35
+	Lighting.Brightness = 3.2
+	Lighting.Ambient = Color3.fromRGB(70, 70, 80)
+	Lighting.OutdoorAmbient = Color3.fromRGB(140, 140, 150)
+	Lighting.EnvironmentDiffuseScale = 1
+	Lighting.EnvironmentSpecularScale = 1
+	Lighting.GlobalShadows = true
+	Lighting.ShadowSoftness = 0.15
+	Lighting.ExposureCompensation = 0.1
+	pcall(function()
+		-- Nur im Studio/Place-File setzbar; im Spiel kommt der Wert aus der Datei
+		Lighting.Technology = Enum.Technology.Future
+	end)
+
+	local atmo = ensure("Atmosphere", "Atmosphere", Lighting)
+	atmo.Density = 0.28
+	atmo.Offset = 0.2
+	atmo.Color = Color3.fromRGB(200, 215, 235)
+	atmo.Decay = Color3.fromRGB(110, 120, 150)
+	atmo.Glare = 0.35
+	atmo.Haze = 1.2
+
+	local sky = ensure("Sky", "Sky", Lighting)
+	sky.SunAngularSize = 14
+	sky.MoonAngularSize = 9
+	sky.StarCount = 3000
+
+	local bloom = ensure("BloomEffect", "Bloom", Lighting)
+	bloom.Intensity = 0.7
+	bloom.Size = 28
+	bloom.Threshold = 1.4
+
+	local rays = ensure("SunRaysEffect", "SunRays", Lighting)
+	rays.Intensity = 0.07
+	rays.Spread = 0.6
+
+	local cc = ensure("ColorCorrectionEffect", "ColorCorrection", Lighting)
+	cc.Brightness = 0.02
+	cc.Contrast = 0.12
+	cc.Saturation = 0.18
+	cc.TintColor = Color3.fromRGB(255, 250, 245)
+
+	local dof = ensure("DepthOfFieldEffect", "DepthOfField", Lighting)
+	dof.FarIntensity = 0.12
+	dof.FocusDistance = 40
+	dof.InFocusRadius = 120
+	dof.NearIntensity = 0
+end
+
+return GraphicsService
+]]></ProtectedString>
+        </Properties>
+      </Item>
+      <Item class="ModuleScript" referent="RBX00000010">
+        <Properties>
+          <string name="Name">MapBuilder</string>
+          <ProtectedString name="Source"><![CDATA[--[[
+	Baut die komplette Map per Script:
+	  - Spawn-Hub mit Brunnen, Baeumen und Laternen
+	  - 6 Bases (eine pro Spieler) mit Pet-Sockeln
+	  - Trainingsbereich mit 4 Plattformen
+	  - Waffenladen
+	  - Begehbarer Robux-Shop mit Schiebetueren
+	  - Gerade Strecke nach vorne (-Z) mit 8 Arenen, Toren und Ziel
+]]
+
+local Workspace = game:GetService("Workspace")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local CollectionService = game:GetService("CollectionService")
+
+local Config = require(ReplicatedStorage:WaitForChild("Config"))
+local WeaponModels = require(ReplicatedStorage:WaitForChild("WeaponModels"))
+
+local MapBuilder = {}
+
+local Map = {
+	Plots = {},
+	Arenas = {},
+	TrainingPads = {},
+	WeaponStands = {},
+	RobuxDisplays = {},
+	RobuxDoors = {},
+	Locations = {},
+}
+
+local M = Enum.Material
+local root
+
+---------------------------------------------------------------------------
+-- Helfer
+---------------------------------------------------------------------------
+local function part(parent, size, cf, color, material, extra)
+	local p = Instance.new("Part")
+	p.Anchored = true
+	p.Size = size
+	p.CFrame = cf
+	p.Color = color
+	p.Material = material or M.SmoothPlastic
+	p.TopSurface = Enum.SurfaceType.Smooth
+	p.BottomSurface = Enum.SurfaceType.Smooth
+	if extra then
+		for k, v in pairs(extra) do
+			p[k] = v
+		end
+	end
+	p.Parent = parent
+	return p
+end
+
+local function ball(parent, d, pos, color, material, extra)
+	local p = part(parent, Vector3.new(d, d, d), CFrame.new(pos), color, material, extra)
+	p.Shape = Enum.PartType.Ball
+	return p
+end
+
+-- Stehender Zylinder (Hoehe h, Durchmesser d), pos = Mittelpunkt
+local function cylinder(parent, h, d, pos, color, material, extra)
+	local p = part(parent, Vector3.new(h, d, d), CFrame.new(pos) * CFrame.Angles(0, 0, math.rad(90)), color, material, extra)
+	p.Shape = Enum.PartType.Cylinder
+	return p
+end
+
+local function folder(name, parent)
+	local f = Instance.new("Folder")
+	f.Name = name
+	f.Parent = parent or root
+	return f
+end
+
+local function surfaceText(p, face, text, textColor, bgColor, font)
+	local sg = Instance.new("SurfaceGui")
+	sg.Face = face
+	sg.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
+	sg.PixelsPerStud = 40
+	sg.LightInfluence = 0
+	sg.Brightness = 1.4
+	sg.Parent = p
+	local label = Instance.new("TextLabel")
+	label.Name = "Text"
+	label.Size = UDim2.fromScale(1, 1)
+	label.BackgroundColor3 = bgColor or Color3.new(0, 0, 0)
+	label.BackgroundTransparency = bgColor and 0 or 1
+	label.Text = text
+	label.TextColor3 = textColor or Color3.new(1, 1, 1)
+	label.TextScaled = true
+	label.Font = font or Enum.Font.FredokaOne
+	local stroke = Instance.new("UIStroke")
+	stroke.Thickness = 3
+	stroke.Color = Color3.new(0, 0, 0)
+	stroke.Transparency = 0.3
+	stroke.Parent = label
+	local pad = Instance.new("UIPadding")
+	pad.PaddingLeft = UDim.new(0.04, 0)
+	pad.PaddingRight = UDim.new(0.04, 0)
+	pad.PaddingTop = UDim.new(0.06, 0)
+	pad.PaddingBottom = UDim.new(0.06, 0)
+	pad.Parent = label
+	label.Parent = sg
+	return label
+end
+
+local function billboard(adornee, text, color, offsetY, width, height, maxDist)
+	local bb = Instance.new("BillboardGui")
+	bb.Size = UDim2.fromOffset(width or 220, height or 70)
+	bb.StudsOffset = Vector3.new(0, offsetY or 3, 0)
+	bb.MaxDistance = maxDist or 120
+	bb.LightInfluence = 0
+	bb.Adornee = adornee
+	bb.Parent = adornee
+	local label = Instance.new("TextLabel")
+	label.Name = "Text"
+	label.Size = UDim2.fromScale(1, 1)
+	label.BackgroundTransparency = 1
+	label.Text = text
+	label.TextColor3 = color or Color3.new(1, 1, 1)
+	label.TextScaled = true
+	label.Font = Enum.Font.FredokaOne
+	local stroke = Instance.new("UIStroke")
+	stroke.Thickness = 2.5
+	stroke.Parent = label
+	label.Parent = bb
+	return label
+end
+
+local function pointLight(p, color, range, brightness, shadows)
+	local l = Instance.new("PointLight")
+	l.Color = color
+	l.Range = range or 16
+	l.Brightness = brightness or 2
+	l.Shadows = shadows or false
+	l.Parent = p
+	return l
+end
+
+local function prompt(p, action, object, dist)
+	local pr = Instance.new("ProximityPrompt")
+	pr.ActionText = action
+	pr.ObjectText = object or ""
+	pr.HoldDuration = 0
+	pr.MaxActivationDistance = dist or 10
+	pr.RequiresLineOfSight = false
+	pr.Parent = p
+	return pr
+end
+
+-- Unsichtbare Wand (blockiert Spieler, aber keine Schuesse)
+local function barrier(parent, size, cf)
+	return part(parent, size, cf, Color3.new(1, 1, 1), M.SmoothPlastic, {
+		Transparency = 1, CanQuery = false, CastShadow = false, Name = "Barrier",
+	})
+end
+
+---------------------------------------------------------------------------
+-- Deko
+---------------------------------------------------------------------------
+local function tree(parent, pos, scale, leafColor)
+	scale = scale or 1
+	cylinder(parent, 8 * scale, 1.6 * scale, pos + Vector3.new(0, 4 * scale, 0), Color3.fromRGB(110, 75, 45), M.Wood)
+	local leaf = leafColor or Color3.fromRGB(70, 160, 70)
+	ball(parent, 7 * scale, pos + Vector3.new(0, 9 * scale, 0), leaf, M.Grass)
+	ball(parent, 5 * scale, pos + Vector3.new(1.8 * scale, 11.5 * scale, 0.8 * scale), leaf:Lerp(Color3.new(1, 1, 0.6), 0.15), M.Grass)
+	ball(parent, 4.5 * scale, pos + Vector3.new(-1.6 * scale, 11 * scale, -1 * scale), leaf:Lerp(Color3.new(0, 0.2, 0), 0.15), M.Grass)
+end
+
+local function lamp(parent, pos, color, shadows)
+	cylinder(parent, 12, 0.7, pos + Vector3.new(0, 6, 0), Color3.fromRGB(40, 40, 45), M.Metal)
+	local bulb = ball(parent, 1.8, pos + Vector3.new(0, 12.6, 0), color or Color3.fromRGB(255, 235, 190), M.Neon)
+	pointLight(bulb, color or Color3.fromRGB(255, 225, 170), 28, 2.2, shadows)
+end
+
+-- Markiert ein Objekt, damit es auf dem Client langsam rotiert
+local function spin(obj, speed)
+	obj:SetAttribute("SpinSpeed", speed)
+	CollectionService:AddTag(obj, "Spin")
+end
+
+local function cactus(parent, pos, scale)
+	local green = Color3.fromRGB(70, 140, 70)
+	cylinder(parent, 9 * scale, 1.8 * scale, pos + Vector3.new(0, 4.5 * scale, 0), green, M.Grass)
+	cylinder(parent, 3 * scale, 1.2 * scale, pos + Vector3.new(1.6 * scale, 5 * scale, 0), green, M.Grass)
+	part(parent, Vector3.new(1.2, 1.2, 2.5) * scale, CFrame.new(pos + Vector3.new(1 * scale, 3.7 * scale, 0)) * CFrame.Angles(0, math.rad(90), 0), green, M.Grass)
+	ball(parent, 1 * scale, pos + Vector3.new(0, 9.2 * scale, 0), Color3.fromRGB(255, 120, 170), M.SmoothPlastic)
+end
+
+local function iceSpike(parent, pos, scale, rng)
+	local h = (6 + rng:NextNumber() * 8) * scale
+	part(parent, Vector3.new(2.5 * scale, h, 2.5 * scale),
+		CFrame.new(pos + Vector3.new(0, h / 2 - 0.5, 0)) * CFrame.Angles(rng:NextNumber() * 0.3, rng:NextNumber() * 6, rng:NextNumber() * 0.3),
+		Color3.fromRGB(170, 220, 255), M.Ice, { Transparency = 0.15, Reflectance = 0.15 })
+end
+
+local function lavaRock(parent, pos, scale, rng)
+	part(parent, Vector3.new(5, 4, 5) * scale, CFrame.new(pos + Vector3.new(0, 1.5 * scale, 0)) * CFrame.Angles(rng:NextNumber(), rng:NextNumber() * 6, rng:NextNumber()),
+		Color3.fromRGB(45, 35, 35), M.Basalt)
+	local glow = part(parent, Vector3.new(5.4 * scale, 0.4, 0.6 * scale), CFrame.new(pos + Vector3.new(0, 2 * scale, 0)) * CFrame.Angles(0, rng:NextNumber() * 6, 0.3),
+		Color3.fromRGB(255, 110, 20), M.Neon)
+	pointLight(glow, Color3.fromRGB(255, 100, 20), 14, 2)
+end
+
+local function crystal(parent, pos, scale, rng, color)
+	for i = 1, 3 do
+		local h = (5 + rng:NextNumber() * 7) * scale
+		local p = part(parent, Vector3.new(1.6 * scale, h, 1.6 * scale),
+			CFrame.new(pos + Vector3.new((i - 2) * 1.2 * scale, h / 2 - 0.3, rng:NextNumber() * 1.5)) * CFrame.Angles(0, rng:NextNumber() * 6, (i - 2) * 0.35),
+			color, M.Glass, { Transparency = 0.2 })
+		if i == 2 then
+			pointLight(p, color, 16, 2.5)
+		end
+	end
+end
+
+local function candyCane(parent, pos, scale)
+	for i = 0, 6 do
+		cylinder(parent, 1.2 * scale, 1.2 * scale, pos + Vector3.new(0, (0.6 + i * 1.2) * scale, 0),
+			(i % 2 == 0) and Color3.fromRGB(255, 255, 255) or Color3.fromRGB(230, 40, 60), M.SmoothPlastic)
+	end
+	local disc = part(parent, Vector3.new(0.6 * scale, 5 * scale, 5 * scale),
+		CFrame.new(pos + Vector3.new(0, 10 * scale, 0)) * CFrame.Angles(0, math.rad(90), 0), Color3.fromRGB(255, 120, 200), M.SmoothPlastic)
+	disc.Shape = Enum.PartType.Cylinder
+end
+
+local function planet(parent, pos, scale, rng, accent)
+	local d = (3 + rng:NextNumber() * 4) * scale
+	local p = ball(parent, d, pos + Vector3.new(0, 10 + rng:NextNumber() * 8, 0),
+		Color3.fromHSV(rng:NextNumber(), 0.6, 0.95), M.SmoothPlastic)
+	local ring = part(parent, Vector3.new(0.2, d * 1.8, d * 1.8), p.CFrame * CFrame.Angles(0.3, 0, math.rad(90) + 0.3), accent, M.Neon,
+		{ Transparency = 0.35 })
+	ring.Shape = Enum.PartType.Cylinder
+	cylinder(parent, 0.4, 3, pos + Vector3.new(0, 0.2, 0), Color3.fromRGB(80, 90, 120), M.Metal)
+	pointLight(p, accent, 18, 1.5)
+end
+
+local function goldPile(parent, pos, scale, rng)
+	for i = 1, 5 do
+		local coin = part(parent, Vector3.new(0.4, 2.2, 2.2) * scale,
+			CFrame.new(pos + Vector3.new(rng:NextNumber() * 2 - 1, 0.2 + i * 0.4 * scale, rng:NextNumber() * 2 - 1)) * CFrame.Angles(0, 0, math.rad(90)),
+			Color3.fromRGB(255, 205, 60), M.Foil)
+		coin.Shape = Enum.PartType.Cylinder
+	end
+	ball(parent, 6 * scale, pos + Vector3.new(0, 14, 0), Color3.fromRGB(255, 255, 255), M.SmoothPlastic, { Transparency = 0.1 })
+	ball(parent, 4.5 * scale, pos + Vector3.new(3, 13.5, 0), Color3.fromRGB(255, 255, 255), M.SmoothPlastic, { Transparency = 0.1 })
+end
+
+local function decorate(parent, theme, pos, rng, accent)
+	local scale = 0.8 + rng:NextNumber() * 0.6
+	if theme == "trees" then
+		tree(parent, pos, scale)
+	elseif theme == "cactus" then
+		cactus(parent, pos, scale)
+	elseif theme == "ice" then
+		iceSpike(parent, pos, scale, rng)
+	elseif theme == "lava" then
+		lavaRock(parent, pos, scale, rng)
+	elseif theme == "crystal" then
+		crystal(parent, pos, scale, rng, accent)
+	elseif theme == "candy" then
+		candyCane(parent, pos, scale)
+	elseif theme == "space" then
+		planet(parent, pos, scale, rng, accent)
+	elseif theme == "gold" then
+		goldPile(parent, pos, scale, rng)
+	end
+end
+
+---------------------------------------------------------------------------
+-- Hub
+---------------------------------------------------------------------------
+local HUB = { minX = -170, maxX = 170, minZ = -110, maxZ = 235 }
+
+local function buildHub()
+	local hub = folder("Hub")
+	local sizeX = HUB.maxX - HUB.minX
+	local sizeZ = HUB.maxZ - HUB.minZ
+	local cx = (HUB.maxX + HUB.minX) / 2
+	local cz = (HUB.maxZ + HUB.minZ) / 2
+	-- Boden (Oberkante y = 0)
+	part(hub, Vector3.new(sizeX, 4, sizeZ), CFrame.new(cx, -2, cz), Color3.fromRGB(92, 168, 75), M.Grass, { Name = "HubFloor" })
+	-- Klippenrand
+	part(hub, Vector3.new(sizeX + 4, 10, sizeZ + 4), CFrame.new(cx, -9, cz), Color3.fromRGB(120, 100, 80), M.Rock)
+
+	-- Wege
+	local pathColor = Color3.fromRGB(200, 190, 170)
+	part(hub, Vector3.new(24, 0.2, sizeZ), CFrame.new(0, 0.05, cz), pathColor, M.Pavement)
+	part(hub, Vector3.new(sizeX, 0.2, 18), CFrame.new(cx, 0.05, 10), pathColor, M.Pavement)
+	part(hub, Vector3.new(sizeX - 20, 0.2, 14), CFrame.new(cx, 0.05, 140), pathColor, M.Pavement)
+
+	-- Spawn
+	local spawn = Instance.new("SpawnLocation")
+	spawn.Name = "Spawn"
+	spawn.Anchored = true
+	spawn.Size = Vector3.new(16, 1, 16)
+	spawn.CFrame = CFrame.new(0, 0.5, 45)
+	spawn.Color = Color3.fromRGB(90, 200, 255)
+	spawn.Material = M.Neon
+	spawn.Transparency = 0.3
+	spawn.Duration = 0
+	spawn.Neutral = true
+	spawn.Parent = hub
+	local decal = spawn:FindFirstChildOfClass("Decal")
+	if decal then
+		decal:Destroy()
+	end
+	Map.Locations.Hub = CFrame.new(0, 4, 45)
+
+	-- Brunnen
+	local fz = 95
+	cylinder(hub, 2, 26, Vector3.new(0, 1, fz), Color3.fromRGB(215, 215, 220), M.Marble)
+	cylinder(hub, 1.2, 23, Vector3.new(0, 1.5, fz), Color3.fromRGB(60, 150, 230), M.Glass, { Transparency = 0.3, Reflectance = 0.2 })
+	cylinder(hub, 8, 3, Vector3.new(0, 5, fz), Color3.fromRGB(230, 230, 235), M.Marble)
+	cylinder(hub, 1, 10, Vector3.new(0, 9, fz), Color3.fromRGB(230, 230, 235), M.Marble)
+	local top = ball(hub, 2.5, Vector3.new(0, 10.5, fz), Color3.fromRGB(120, 200, 255), M.Neon)
+	pointLight(top, Color3.fromRGB(120, 200, 255), 25, 2)
+	local water = Instance.new("ParticleEmitter")
+	water.Color = ColorSequence.new(Color3.fromRGB(170, 220, 255))
+	water.LightEmission = 0.4
+	water.Transparency = NumberSequence.new(0.3, 1)
+	water.Size = NumberSequence.new(0.6, 0.2)
+	water.Speed = NumberRange.new(12, 16)
+	water.SpreadAngle = Vector2.new(18, 18)
+	water.Acceleration = Vector3.new(0, -30, 0)
+	water.Lifetime = NumberRange.new(0.9, 1.1)
+	water.Rate = 80
+	water.EmissionDirection = Enum.NormalId.Top
+	water.Parent = top
+
+	-- Willkommensschild
+	local signPost = part(hub, Vector3.new(30, 8, 1), CFrame.new(0, 11, 22), Color3.fromRGB(40, 30, 60), M.SmoothPlastic)
+	surfaceText(signPost, Enum.NormalId.Back, "🐾 PET ARENA SHOOTER 🐾", Color3.fromRGB(255, 220, 90))
+	surfaceText(signPost, Enum.NormalId.Front, "⬆ ARENEN ⬆", Color3.fromRGB(120, 255, 160))
+	part(hub, Vector3.new(1, 7, 1), CFrame.new(-13, 3.5, 22), Color3.fromRGB(40, 30, 60), M.Metal)
+	part(hub, Vector3.new(1, 7, 1), CFrame.new(13, 3.5, 22), Color3.fromRGB(40, 30, 60), M.Metal)
+
+	-- Baeume und Laternen am Rand
+	local rng = Random.new(7)
+	for i = 1, 26 do
+		local side = (i % 2 == 0) and 1 or -1
+		local x = side * (155 + rng:NextNumber() * 8)
+		local z = HUB.minZ + 20 + (i / 26) * (sizeZ - 40)
+		tree(hub, Vector3.new(x, 0, z), 0.9 + rng:NextNumber() * 0.5)
+	end
+	for i = 1, 8 do
+		tree(hub, Vector3.new(-150 + i * 33, 0, 228), 1 + rng:NextNumber() * 0.4)
+	end
+	for _, z in ipairs({ -95, -60, -25, 30, 70, 120 }) do
+		lamp(hub, Vector3.new(-16, 0, z), nil, true)
+		lamp(hub, Vector3.new(16, 0, z), nil, true)
+	end
+
+	-- Hecken entlang des Randes (mit Loch fuer die Strecke)
+	local hedge = Color3.fromRGB(50, 120, 55)
+	part(hub, Vector3.new(4, 4, sizeZ), CFrame.new(HUB.minX + 2, 2, cz), hedge, M.Grass)
+	part(hub, Vector3.new(4, 4, sizeZ), CFrame.new(HUB.maxX - 2, 2, cz), hedge, M.Grass)
+	part(hub, Vector3.new(sizeX, 4, 4), CFrame.new(cx, 2, HUB.maxZ - 2), hedge, M.Grass)
+	part(hub, Vector3.new((sizeX - 30) / 2, 4, 4), CFrame.new(HUB.minX + (sizeX - 30) / 4, 2, HUB.minZ + 2), hedge, M.Grass)
+	part(hub, Vector3.new((sizeX - 30) / 2, 4, 4), CFrame.new(HUB.maxX - (sizeX - 30) / 4, 2, HUB.minZ + 2), hedge, M.Grass)
+	barrier(hub, Vector3.new(2, 60, sizeZ), CFrame.new(HUB.minX, 30, cz))
+	barrier(hub, Vector3.new(2, 60, sizeZ), CFrame.new(HUB.maxX, 30, cz))
+	barrier(hub, Vector3.new(sizeX, 60, 2), CFrame.new(cx, 30, HUB.maxZ))
+	barrier(hub, Vector3.new((sizeX - 30) / 2, 60, 2), CFrame.new(HUB.minX + (sizeX - 30) / 4, 30, HUB.minZ))
+	barrier(hub, Vector3.new((sizeX - 30) / 2, 60, 2), CFrame.new(HUB.maxX - (sizeX - 30) / 4, 30, HUB.minZ))
+end
+
+---------------------------------------------------------------------------
+-- Bases
+---------------------------------------------------------------------------
+local PLOT_COLORS = {
+	Color3.fromRGB(255, 90, 90), Color3.fromRGB(90, 180, 255), Color3.fromRGB(120, 230, 110),
+	Color3.fromRGB(255, 200, 60), Color3.fromRGB(200, 110, 255), Color3.fromRGB(255, 140, 200),
+}
+
+local function buildPlots()
+	local plots = folder("Plots")
+	for i = 1, 6 do
+		local x = -135 + (i - 1) * 54
+		local z = 180
+		local color = PLOT_COLORS[i]
+		local model = Instance.new("Model")
+		model.Name = "Plot" .. i
+		model.Parent = plots
+
+		part(model, Vector3.new(48, 1, 48), CFrame.new(x, -0.1, z), Color3.fromRGB(60, 65, 80), M.Concrete)
+		-- Leuchtrand
+		part(model, Vector3.new(48, 0.3, 1), CFrame.new(x, 0.5, z - 24), color, M.Neon)
+		part(model, Vector3.new(48, 0.3, 1), CFrame.new(x, 0.5, z + 24), color, M.Neon)
+		part(model, Vector3.new(1, 0.3, 48), CFrame.new(x - 24, 0.5, z), color, M.Neon)
+		part(model, Vector3.new(1, 0.3, 48), CFrame.new(x + 24, 0.5, z), color, M.Neon)
+
+		-- Schild
+		part(model, Vector3.new(1, 9, 1), CFrame.new(x - 9, 4.5, z - 27), Color3.fromRGB(40, 40, 50), M.Metal)
+		part(model, Vector3.new(1, 9, 1), CFrame.new(x + 9, 4.5, z - 27), Color3.fromRGB(40, 40, 50), M.Metal)
+		local board = part(model, Vector3.new(20, 5, 0.6), CFrame.new(x, 9, z - 27), Color3.fromRGB(25, 25, 35), M.SmoothPlastic)
+		local label = surfaceText(board, Enum.NormalId.Front, "Freie Base", color)
+		surfaceText(board, Enum.NormalId.Back, "Base " .. i, color)
+
+		local pedestals = {}
+		local slot = 0
+		for row = 1, 2 do
+			for col = 1, 5 do
+				slot = slot + 1
+				local px = x + (col - 3) * 8.5
+				local pz = z + (row == 1 and -7 or 9)
+				local ped = cylinder(model, 1.6, 5, Vector3.new(px, 1.2, pz), Color3.fromRGB(230, 230, 240), M.Marble)
+				ped.Name = "Pedestal" .. slot
+				cylinder(model, 0.25, 5.6, Vector3.new(px, 0.55, pz), color, M.Neon)
+				local pr = prompt(ped, "Pet platzieren", "Sockel " .. slot, 9)
+				pedestals[slot] = { part = ped, prompt = pr, slot = slot, top = Vector3.new(px, 2, pz) }
+			end
+		end
+
+		-- Base-Teleportpunkt
+		local cf = CFrame.new(x, 3, z - 18) * CFrame.Angles(0, math.rad(180), 0)
+		Map.Plots[i] = {
+			index = i, model = model, label = label, color = color, pedestals = pedestals,
+			center = Vector3.new(x, 0, z), spawn = cf, owner = nil, displays = {},
+		}
+	end
+end
+
+---------------------------------------------------------------------------
+-- Training
+---------------------------------------------------------------------------
+local function buildTraining()
+	local f = folder("Training")
+	local cx, cz = -112, -35
+	part(f, Vector3.new(54, 0.6, 120), CFrame.new(cx, 0.2, cz), Color3.fromRGB(55, 60, 75), M.Rubber)
+	local sign = part(f, Vector3.new(1, 8, 30), CFrame.new(cx - 26, 9, cz), Color3.fromRGB(30, 30, 40), M.SmoothPlastic)
+	surfaceText(sign, Enum.NormalId.Right, "🎯 TRAINING 🎯", Color3.fromRGB(120, 255, 160))
+	part(f, Vector3.new(1, 6, 1), CFrame.new(cx - 26, 3, cz - 12), Color3.fromRGB(30, 30, 40), M.Metal)
+	part(f, Vector3.new(1, 6, 1), CFrame.new(cx - 26, 3, cz + 12), Color3.fromRGB(30, 30, 40), M.Metal)
+
+	for i, def in ipairs(Config.TrainingPads) do
+		local z = cz - 45 + (i - 1) * 30
+		local pos = Vector3.new(cx, 0, z)
+		cylinder(f, 0.8, 16, pos + Vector3.new(0, 0.6, 0), Color3.fromRGB(35, 35, 45), M.Metal)
+		local pad = cylinder(f, 0.3, 14, pos + Vector3.new(0, 1.05, 0), def.color, M.Neon, { Transparency = 0.25 })
+		pad.Name = "TrainingPad" .. i
+		pointLight(pad, def.color, 18, 2)
+		local fx = Instance.new("ParticleEmitter")
+		fx.Texture = "rbxasset://textures/particles/sparkles_main.dds"
+		fx.Color = ColorSequence.new(def.color)
+		fx.LightEmission = 1
+		fx.Rate = 12
+		fx.Lifetime = NumberRange.new(1.2, 1.8)
+		fx.Speed = NumberRange.new(3, 6)
+		fx.SpreadAngle = Vector2.new(10, 10)
+		fx.EmissionDirection = Enum.NormalId.Right -- Zylinderachse zeigt nach oben
+		fx.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.5), NumberSequenceKeypoint.new(1, 0) })
+		fx.Parent = pad
+		local reqText = def.req > 0 and ("\nBenötigt " .. Config.Format(def.req) .. " Reichweite") or ""
+		billboard(pad, def.name .. "\n+" .. def.gain .. " Reichweite/s" .. reqText, def.color, 6, 240, 90, 90)
+		table.insert(Map.TrainingPads, { part = pad, def = def, center = pos, radius = 7, top = 1.2 })
+
+		-- Zielscheiben-Deko
+		-- Zylinderachse = X, die Scheibe schaut also zu den Plattformen
+		local target = part(f, Vector3.new(0.6, 6, 6), CFrame.new(cx + 22, 4, z), Color3.fromRGB(255, 255, 255), M.SmoothPlastic)
+		target.Shape = Enum.PartType.Cylinder
+		local ring = part(f, Vector3.new(0.7, 4, 4), target.CFrame, Color3.fromRGB(230, 50, 50), M.SmoothPlastic)
+		ring.Shape = Enum.PartType.Cylinder
+		local bull = part(f, Vector3.new(0.8, 1.6, 1.6), target.CFrame, Color3.fromRGB(255, 220, 40), M.Neon)
+		bull.Shape = Enum.PartType.Cylinder
+		part(f, Vector3.new(0.6, 3, 0.6), CFrame.new(cx + 22, 0.5, z), Color3.fromRGB(110, 75, 45), M.Wood)
+	end
+	Map.Locations.Training = CFrame.new(cx + 12, 4, cz + 50) * CFrame.Angles(0, math.rad(0), 0)
+end
+
+---------------------------------------------------------------------------
+-- Waffenladen
+---------------------------------------------------------------------------
+local function buildWeaponShop()
+	local f = folder("WeaponShop")
+	local cx, cz = 118, 10
+	local count = #Config.Weapons
+	local length = count * 9 + 12
+	-- Boden, Rueckwand, Dach
+	part(f, Vector3.new(40, 0.6, length), CFrame.new(cx, 0.2, cz), Color3.fromRGB(120, 85, 55), M.WoodPlanks)
+	part(f, Vector3.new(2, 16, length), CFrame.new(cx + 19, 8, cz), Color3.fromRGB(60, 45, 40), M.Brick)
+	local roof = part(f, Vector3.new(44, 1, length + 4), CFrame.new(cx + 2, 16.5, cz) * CFrame.Angles(0, 0, math.rad(-8)), Color3.fromRGB(180, 40, 40), M.Fabric)
+	-- Markise mit Streifen
+	for i = 0, math.floor((length + 4) / 4) - 1 do
+		part(f, Vector3.new(0.4, 2.5, 2), CFrame.new(cx - 19.5, 15, cz - (length + 4) / 2 + 2 + i * 4),
+			(i % 2 == 0) and Color3.fromRGB(240, 240, 240) or Color3.fromRGB(200, 40, 40), M.Fabric)
+	end
+	-- Saeulen
+	for _, sz in ipairs({ -1, 1 }) do
+		part(f, Vector3.new(1.5, 16, 1.5), CFrame.new(cx - 19, 8, cz + sz * (length / 2)), Color3.fromRGB(60, 45, 40), M.Wood)
+	end
+	local sign = part(f, Vector3.new(0.6, 6, 34), CFrame.new(cx - 20.5, 20, cz), Color3.fromRGB(30, 25, 25), M.SmoothPlastic)
+	surfaceText(sign, Enum.NormalId.Left, "🔫 WAFFENLADEN 🔫", Color3.fromRGB(255, 200, 60))
+	pointLight(roof, Color3.fromRGB(255, 220, 180), 40, 1.5, true)
+
+	for i, w in ipairs(Config.Weapons) do
+		local z = cz - length / 2 + 6 + (i - 1) * 9 + 1.5
+		local standPos = Vector3.new(cx + 10, 0, z)
+		local stand = part(f, Vector3.new(5, 4, 5), CFrame.new(standPos + Vector3.new(0, 2.4, 0)), Color3.fromRGB(45, 45, 55), M.Metal)
+		stand.Name = "WeaponStand" .. i
+		part(f, Vector3.new(5.4, 0.3, 5.4), CFrame.new(standPos + Vector3.new(0, 4.5, 0)), w.color, M.Neon)
+		part(f, Vector3.new(5, 5, 5), CFrame.new(standPos + Vector3.new(0, 7.1, 0)), Color3.fromRGB(200, 230, 255), M.Glass,
+			{ Transparency = 0.75, CanCollide = false, CanQuery = false })
+		local display = WeaponModels.BuildDisplay(w, CFrame.new(standPos + Vector3.new(0, 6.2, 0.6)) * CFrame.Angles(0, math.rad(90), 0), 1.4)
+		display.Parent = f
+		spin(display, 0.8)
+		local light = Instance.new("PointLight")
+		light.Color = w.color
+		light.Range = 10
+		light.Brightness = 2
+		light.Parent = stand
+		local priceText = w.cost > 0 and (Config.Format(w.cost) .. " Coins") or "Gratis"
+		local info = billboard(stand, w.name .. "\n💥 " .. Config.Format(w.damage) .. "  🎯 +" .. w.rangeBonus .. "\n" .. priceText,
+			w.color, 8.5, 200, 80, 60)
+		local pr = prompt(stand, "Kaufen", w.name, 8)
+		Map.WeaponStands[i] = { part = stand, prompt = pr, weapon = w, info = info }
+	end
+	Map.Locations.Weapons = CFrame.new(cx - 14, 4, cz) * CFrame.Angles(0, math.rad(-90), 0)
+end
+
+---------------------------------------------------------------------------
+-- Robux-Shop (begehbares Gebaeude)
+---------------------------------------------------------------------------
+local function buildRobuxShop()
+	local f = folder("RobuxShop")
+	local cx, cz = 115, -78
+	local sx, sz, h = 46, 40, 22
+	local wallColor = Color3.fromRGB(245, 245, 250)
+	local trim = Color3.fromRGB(255, 200, 60)
+	local x0, x1 = cx - sx / 2, cx + sx / 2
+	local z0, z1 = cz - sz / 2, cz + sz / 2
+
+	-- Boden / Teppich
+	part(f, Vector3.new(sx, 0.6, sz), CFrame.new(cx, 0.2, cz), Color3.fromRGB(60, 30, 90), M.Fabric)
+	part(f, Vector3.new(sx - 12, 0.62, 8), CFrame.new(cx + 2, 0.22, cz), Color3.fromRGB(200, 30, 60), M.Fabric)
+	-- Waende
+	part(f, Vector3.new(1.5, h, sz), CFrame.new(x1, h / 2, cz), wallColor, M.Marble)
+	part(f, Vector3.new(sx, h, 1.5), CFrame.new(cx, h / 2, z0), wallColor, M.Marble)
+	part(f, Vector3.new(sx, h, 1.5), CFrame.new(cx, h / 2, z1), wallColor, M.Marble)
+	-- Frontwand mit Tueroeffnung (10 breit, 12 hoch)
+	local doorW, doorH = 10, 12
+	local sideLen = (sz - doorW) / 2
+	part(f, Vector3.new(1.5, h, sideLen), CFrame.new(x0, h / 2, z0 + sideLen / 2), wallColor, M.Marble)
+	part(f, Vector3.new(1.5, h, sideLen), CFrame.new(x0, h / 2, z1 - sideLen / 2), wallColor, M.Marble)
+	part(f, Vector3.new(1.5, h - doorH, doorW), CFrame.new(x0, doorH + (h - doorH) / 2, cz), wallColor, M.Marble)
+	-- Schaufenster
+	for _, s in ipairs({ -1, 1 }) do
+		part(f, Vector3.new(1.7, 8, 9), CFrame.new(x0, 7, cz + s * 11), Color3.fromRGB(170, 210, 255), M.Glass, { Transparency = 0.5 })
+	end
+	-- Dach
+	part(f, Vector3.new(sx + 2, 1.5, sz + 2), CFrame.new(cx, h + 0.75, cz), Color3.fromRGB(70, 40, 110), M.SmoothPlastic)
+	part(f, Vector3.new(sx + 2.4, 0.6, sz + 2.4), CFrame.new(cx, h + 0.2, cz), trim, M.Neon)
+	-- Leuchtschild
+	local sign = part(f, Vector3.new(0.8, 6, 30), CFrame.new(x0 - 1.2, h - 4, cz), Color3.fromRGB(40, 15, 70), M.SmoothPlastic)
+	surfaceText(sign, Enum.NormalId.Left, "💎 ROBUX SHOP 💎", Color3.fromRGB(120, 255, 140))
+	pointLight(sign, Color3.fromRGB(120, 255, 140), 20, 2)
+	-- Schiebetueren (Glas)
+	for _, s in ipairs({ -1, 1 }) do
+		local closed = CFrame.new(x0, doorH / 2, cz + s * doorW / 4)
+		local door = part(f, Vector3.new(0.6, doorH, doorW / 2), closed, Color3.fromRGB(180, 220, 255), M.Glass,
+			{ Transparency = 0.45, Name = "Door" })
+		table.insert(Map.RobuxDoors, { part = door, closed = closed, open = closed * CFrame.new(0, 0, s * doorW / 2 - s * 0.2) })
+	end
+	Map.RobuxDoorCenter = Vector3.new(x0, 3, cz)
+	-- Deckenlampen
+	for _, lx in ipairs({ cx - 10, cx + 10 }) do
+		for _, lz in ipairs({ cz - 10, cz + 10 }) do
+			local l = part(f, Vector3.new(4, 0.4, 4), CFrame.new(lx, h - 0.3, lz), Color3.fromRGB(255, 245, 220), M.Neon)
+			pointLight(l, Color3.fromRGB(255, 240, 215), 26, 1.6, true)
+		end
+	end
+	-- Kasse
+	part(f, Vector3.new(4, 4, 12), CFrame.new(x1 - 6, 2.2, cz), Color3.fromRGB(40, 20, 70), M.SmoothPlastic)
+	part(f, Vector3.new(4.2, 0.3, 12.2), CFrame.new(x1 - 6, 4.3, cz), trim, M.Neon)
+
+	-- Vitrinen: Rueckwand + Seitenwaende
+	local items = {}
+	for _, p in ipairs(Config.DevProducts) do
+		table.insert(items, p)
+	end
+	for _, p in ipairs(Config.GamePasses) do
+		table.insert(items, p)
+	end
+	local spots = {
+		-- linke Seitenwand (z0)
+		{ Vector3.new(cx - 12, 0, z0 + 4), 0 }, { Vector3.new(cx - 2, 0, z0 + 4), 0 }, { Vector3.new(cx + 8, 0, z0 + 4), 0 },
+		-- rechte Seitenwand (z1)
+		{ Vector3.new(cx - 12, 0, z1 - 4), 180 }, { Vector3.new(cx - 2, 0, z1 - 4), 180 }, { Vector3.new(cx + 8, 0, z1 - 4), 180 },
+		-- Rueckwand
+		{ Vector3.new(x1 - 4, 0, cz - 12), 90 }, { Vector3.new(x1 - 4, 0, cz + 12), 90 },
+	}
+	for i, item in ipairs(items) do
+		local spot = spots[i]
+		if spot then
+			local pos = spot[1]
+			local isPass = item.isPass
+			local base = part(f, Vector3.new(5, 3.5, 5), CFrame.new(pos + Vector3.new(0, 2.15, 0)), Color3.fromRGB(250, 250, 255), M.Marble)
+			part(f, Vector3.new(5.3, 0.3, 5.3), CFrame.new(pos + Vector3.new(0, 4, 0)), isPass and Color3.fromRGB(255, 200, 60) or Color3.fromRGB(120, 255, 140), M.Neon)
+			local icon
+			local iconPos = pos + Vector3.new(0, 7, 0)
+			if item.icon == "coin" then
+				icon = part(f, Vector3.new(0.6, 3.4, 3.4), CFrame.new(iconPos), Color3.fromRGB(255, 205, 50), M.Foil)
+				icon.Shape = Enum.PartType.Cylinder
+			elseif item.icon == "range" then
+				icon = part(f, Vector3.new(0.6, 3.4, 3.4), CFrame.new(iconPos), Color3.fromRGB(80, 200, 255), M.Neon)
+				icon.Shape = Enum.PartType.Cylinder
+			elseif item.icon == "fire" then
+				icon = ball(f, 3, iconPos, Color3.fromRGB(255, 120, 30), M.Neon)
+				local fire = Instance.new("Fire")
+				fire.Size = 4
+				fire.Heat = 6
+				fire.Parent = icon
+			else
+				local w = Config.WeaponByName[item.weapon or ""] or Config.Weapons[#Config.Weapons]
+				icon = WeaponModels.BuildDisplay(w, CFrame.new(iconPos), 1.3)
+			end
+			if icon:IsA("BasePart") then
+				icon.CanCollide = false
+				pointLight(icon, icon.Color, 12, 2)
+			end
+			icon.Parent = f
+			spin(icon, 1.2)
+			billboard(base, item.name .. "\n" .. item.desc .. "\n R$ " .. item.price, isPass and Color3.fromRGB(255, 220, 90) or Color3.fromRGB(140, 255, 160),
+				8, 230, 90, 45)
+			local pr = prompt(base, "Mit Robux kaufen", item.name, 8)
+			table.insert(Map.RobuxDisplays, { part = base, prompt = pr, item = item })
+		end
+	end
+	Map.Locations.Robux = CFrame.new(x0 - 10, 4, cz) * CFrame.Angles(0, math.rad(-90), 0)
+end
+
+---------------------------------------------------------------------------
+-- Strecke + Arenen
+---------------------------------------------------------------------------
+local ARENA_LEN = 180
+local ARENA_W = 130
+local CORRIDOR_LEN = 40
+local CORRIDOR_W = 30
+
+local function buildCorridor(parent, zStart, length, color)
+	local cz = zStart - length / 2
+	part(parent, Vector3.new(CORRIDOR_W, 4, length), CFrame.new(0, -2, cz), Color3.fromRGB(150, 150, 160), M.Cobblestone)
+	part(parent, Vector3.new(8, 0.2, length), CFrame.new(0, 0.05, cz), color, M.Neon, { Transparency = 0.6 })
+	for _, s in ipairs({ -1, 1 }) do
+		part(parent, Vector3.new(1.5, 3, length), CFrame.new(s * (CORRIDOR_W / 2 - 0.75), 1.5, cz), Color3.fromRGB(110, 110, 120), M.Concrete)
+		part(parent, Vector3.new(1.6, 0.3, length), CFrame.new(s * (CORRIDOR_W / 2 - 0.75), 3.1, cz), color, M.Neon)
+		barrier(parent, Vector3.new(1.5, 60, length), CFrame.new(s * (CORRIDOR_W / 2 - 0.75), 33, cz))
+	end
+end
+
+local function buildArena(i, def, zStart, gatesFolder)
+	local f = folder("Arena" .. i, Map.ArenaFolder)
+	local accent = def.accent
+
+	-- Korridor mit Tor
+	buildCorridor(f, zStart, CORRIDOR_LEN, accent)
+	local gate
+	if def.unlockCost > 0 then
+		gate = part(gatesFolder, Vector3.new(CORRIDOR_W - 3, 20, 1), CFrame.new(0, 10, zStart - CORRIDOR_LEN / 2), accent, M.ForceField,
+			{ Name = "Gate" .. i, Transparency = 0.25 })
+		gate:SetAttribute("Arena", i)
+		local txt = "🔒 ARENA " .. i .. "\n" .. def.name .. "\nKosten: " .. Config.Format(def.unlockCost) .. " Coins"
+		surfaceText(gate, Enum.NormalId.Front, txt, Color3.new(1, 1, 1))
+		surfaceText(gate, Enum.NormalId.Back, txt, Color3.new(1, 1, 1))
+		prompt(gate, "Freischalten (" .. Config.Format(def.unlockCost) .. ")", "Arena " .. i, 14)
+		for _, s in ipairs({ -1, 1 }) do
+			local post = part(f, Vector3.new(2, 22, 2), CFrame.new(s * (CORRIDOR_W / 2 - 1), 11, zStart - CORRIDOR_LEN / 2), Color3.fromRGB(50, 50, 60), M.Metal)
+			pointLight(post, accent, 16, 2)
+		end
+	end
+
+	-- Arena
+	local aStart = zStart - CORRIDOR_LEN
+	local aEnd = aStart - ARENA_LEN
+	local cz = (aStart + aEnd) / 2
+	part(f, Vector3.new(ARENA_W, 4, ARENA_LEN), CFrame.new(0, -2, cz), def.floorColor, def.floorMaterial, { Name = "Floor" })
+	part(f, Vector3.new(ARENA_W + 4, 12, ARENA_LEN + 4), CFrame.new(0, -10, cz), def.wallColor, M.Rock)
+	-- Leuchtkreis in der Mitte
+	cylinder(f, 0.15, 40, Vector3.new(0, 0.05, cz), accent, M.Neon, { Transparency = 0.7, CanCollide = false })
+
+	-- Waende (5 hoch) mit Oeffnungen vorne/hinten
+	local wallH = 5
+	local wc = def.wallColor
+	for _, s in ipairs({ -1, 1 }) do
+		part(f, Vector3.new(2, wallH, ARENA_LEN), CFrame.new(s * (ARENA_W / 2 - 1), wallH / 2, cz), wc, M.Brick)
+		part(f, Vector3.new(2.2, 0.4, ARENA_LEN), CFrame.new(s * (ARENA_W / 2 - 1), wallH + 0.2, cz), accent, M.Neon)
+		barrier(f, Vector3.new(2, 60, ARENA_LEN), CFrame.new(s * (ARENA_W / 2 - 1), 30, cz))
+	end
+	local sideW = (ARENA_W - CORRIDOR_W) / 2
+	for _, zEdge in ipairs({ aStart, aEnd }) do
+		for _, s in ipairs({ -1, 1 }) do
+			local x = s * (CORRIDOR_W / 2 + sideW / 2)
+			part(f, Vector3.new(sideW, wallH, 2), CFrame.new(x, wallH / 2, zEdge), wc, M.Brick)
+			part(f, Vector3.new(sideW, 0.4, 2.2), CFrame.new(x, wallH + 0.2, zEdge), accent, M.Neon)
+			barrier(f, Vector3.new(sideW, 60, 2), CFrame.new(x, 30, zEdge))
+		end
+	end
+
+	-- Eingangsbogen mit Name
+	for _, s in ipairs({ -1, 1 }) do
+		part(f, Vector3.new(3, 18, 3), CFrame.new(s * (CORRIDOR_W / 2 + 1.5), 9, aStart - 1), wc, M.Marble)
+		local orb = ball(f, 3, Vector3.new(s * (CORRIDOR_W / 2 + 1.5), 19.5, aStart - 1), accent, M.Neon)
+		pointLight(orb, accent, 24, 2.5, true)
+	end
+	local beam = part(f, Vector3.new(CORRIDOR_W + 6, 5, 1.5), CFrame.new(0, 16, aStart - 1), Color3.fromRGB(30, 30, 40), M.SmoothPlastic)
+	surfaceText(beam, Enum.NormalId.Back, "ARENA " .. i .. " • " .. string.upper(def.name), accent)
+	surfaceText(beam, Enum.NormalId.Front, "ARENA " .. i .. " • " .. string.upper(def.name), accent)
+
+	-- Deko an den Raendern
+	local rng = Random.new(i * 1337)
+	for k = 1, 22 do
+		local side = (k % 2 == 0) and 1 or -1
+		local x = side * (ARENA_W / 2 - 6 - rng:NextNumber() * 5)
+		local z = aStart - 8 - rng:NextNumber() * (ARENA_LEN - 16)
+		decorate(f, def.deco, Vector3.new(x, 0, z), rng, accent)
+	end
+	-- Laternen in den Ecken
+	for _, sx in ipairs({ -1, 1 }) do
+		for _, zz in ipairs({ aStart - 6, cz, aEnd + 6 }) do
+			lamp(f, Vector3.new(sx * (ARENA_W / 2 - 4), 0, zz), accent:Lerp(Color3.new(1, 1, 1), 0.5))
+		end
+	end
+
+	local petFolder = folder("Pets", f)
+	Map.Arenas[i] = {
+		index = i, def = def, gate = gate, folder = petFolder,
+		minX = -ARENA_W / 2 + 7, maxX = ARENA_W / 2 - 7,
+		minZ = aEnd + 7, maxZ = aStart - 7,
+		center = Vector3.new(0, 0, cz), floorY = 0,
+	}
+	Map.Locations["Arena" .. i] = CFrame.new(0, 4, aStart + 8)
+	return aEnd
+end
+
+local function buildFinish(zStart)
+	local f = folder("Finish")
+	buildCorridor(f, zStart, CORRIDOR_LEN, Color3.fromRGB(255, 220, 90))
+	local z = zStart - CORRIDOR_LEN - 30
+	cylinder(f, 4, 60, Vector3.new(0, -2, z), Color3.fromRGB(250, 250, 255), M.Marble)
+	cylinder(f, 0.3, 62, Vector3.new(0, 0.05, z), Color3.fromRGB(255, 220, 90), M.Neon, { Transparency = 0.3 })
+	-- Pokal
+	local gold = Color3.fromRGB(255, 205, 60)
+	cylinder(f, 2, 10, Vector3.new(0, 1, z), gold, M.Foil)
+	cylinder(f, 8, 2.5, Vector3.new(0, 6, z), gold, M.Foil)
+	local cup = ball(f, 12, Vector3.new(0, 15, z), gold, M.Foil)
+	pointLight(cup, gold, 40, 3, true)
+	cylinder(f, 1.5, 12.5, Vector3.new(0, 20, z), gold, M.Foil)
+	local star = ball(f, 3, Vector3.new(0, 24, z), Color3.new(1, 1, 1), M.Neon)
+	local sparkle = Instance.new("Sparkles")
+	sparkle.SparkleColor = gold
+	sparkle.Parent = star
+	local sign = part(f, Vector3.new(40, 6, 1), CFrame.new(0, 32, z), Color3.fromRGB(30, 20, 10), M.SmoothPlastic)
+	surfaceText(sign, Enum.NormalId.Back, "🏆 DU BIST EIN PET-MEISTER! 🏆", gold)
+	surfaceText(sign, Enum.NormalId.Front, "🏆 PET-MEISTER 🏆", gold)
+	barrier(f, Vector3.new(70, 60, 2), CFrame.new(0, 30, z - 31))
+	for a = 0, 330, 30 do
+		local r = math.rad(a)
+		if a ~= 0 then
+			barrier(f, Vector3.new(16, 60, 2), CFrame.new(math.sin(r) * 30, 30, z + math.cos(r) * 30) * CFrame.Angles(0, r, 0))
+		end
+	end
+end
+
+---------------------------------------------------------------------------
+-- Wasser + Wolken (Terrain)
+---------------------------------------------------------------------------
+local function buildTerrain(minZ)
+	local terrain = Workspace.Terrain
+	terrain.WaterColor = Color3.fromRGB(40, 130, 170)
+	terrain.WaterReflectance = 0.6
+	terrain.WaterTransparency = 0.55
+	terrain.WaterWaveSize = 0.15
+	terrain.WaterWaveSpeed = 8
+	-- In Bloecken fuellen (FillBlock hat Groessenlimits)
+	local chunk = 512
+	local z = 280
+	while z > minZ - 200 do
+		local sizeZ = math.min(chunk, z - (minZ - 200))
+		terrain:FillBlock(CFrame.new(0, -14, z - sizeZ / 2), Vector3.new(900, 20, sizeZ), Enum.Material.Water)
+		z = z - sizeZ
+	end
+	if not terrain:FindFirstChildOfClass("Clouds") then
+		local clouds = Instance.new("Clouds")
+		clouds.Cover = 0.55
+		clouds.Density = 0.6
+		clouds.Color = Color3.fromRGB(255, 255, 255)
+		clouds.Parent = terrain
+	end
+end
+
+---------------------------------------------------------------------------
+function MapBuilder.Build()
+	local old = Workspace:FindFirstChild("Map")
+	if old then
+		old:Destroy()
+	end
+	root = Instance.new("Folder")
+	root.Name = "Map"
+	root.Parent = Workspace
+
+	buildHub()
+	buildPlots()
+	buildTraining()
+	buildWeaponShop()
+	buildRobuxShop()
+
+	Map.ArenaFolder = folder("Arenas")
+	local gates = folder("Gates")
+	Map.GateFolder = gates
+	local z = HUB.minZ
+	for i, def in ipairs(Config.Arenas) do
+		z = buildArena(i, def, z, gates)
+	end
+	buildFinish(z)
+	Map.Locations.Finish = CFrame.new(0, 4, z - CORRIDOR_LEN + 10)
+	Map.KillY = -2
+	buildTerrain(z - 120)
+
+	Map.Root = root
+	return Map
+end
+
+return MapBuilder
+]]></ProtectedString>
+        </Properties>
+      </Item>
+      <Item class="ModuleScript" referent="RBX00000011">
+        <Properties>
+          <string name="Name">PetService</string>
+          <ProtectedString name="Source"><![CDATA[--[[
+	Wilde Pets in den Arenen: Spawnen, Herumlaufen, Fliehen, Schaden, Einfangen.
+]]
+
+local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local Config = require(ReplicatedStorage:WaitForChild("Config"))
+local PetModels = require(ReplicatedStorage:WaitForChild("PetModels"))
+
+local PetService = {}
+
+local Data, Remotes, Map, Base
+local active = {} -- model -> state
+local counts = {}
+local rng = Random.new()
+
+local TICK = 1 / 20
+
+local function pickDef(arenaDef)
+	local total = 0
+	for _, p in ipairs(arenaDef.pets) do
+		total = total + p.weight
+	end
+	local r = rng:NextNumber() * total
+	for _, p in ipairs(arenaDef.pets) do
+		r = r - p.weight
+		if r <= 0 then
+			return p
+		end
+	end
+	return arenaDef.pets[1]
+end
+
+local function randomPoint(arena)
+	return Vector3.new(
+		rng:NextNumber(arena.minX, arena.maxX),
+		0,
+		rng:NextNumber(arena.minZ, arena.maxZ)
+	)
+end
+
+local function clampToArena(arena, pos)
+	return Vector3.new(
+		math.clamp(pos.X, arena.minX, arena.maxX),
+		0,
+		math.clamp(pos.Z, arena.minZ, arena.maxZ)
+	)
+end
+
+local function createInfo(model, def)
+	local rarity = Config.Rarities[def.rarity]
+	local bb = Instance.new("BillboardGui")
+	bb.Name = "Info"
+	bb.Size = UDim2.fromOffset(150, 48)
+	bb.StudsOffset = Vector3.new(0, def.size * 0.9 + 1.2, 0)
+	bb.MaxDistance = 170
+	bb.LightInfluence = 0
+	bb.Adornee = model.PrimaryPart
+	bb.Parent = model
+
+	local name = Instance.new("TextLabel")
+	name.Size = UDim2.new(1, 0, 0.5, 0)
+	name.BackgroundTransparency = 1
+	name.Text = def.name .. " • " .. rarity.label
+	name.TextColor3 = rarity.color
+	name.TextScaled = true
+	name.Font = Enum.Font.FredokaOne
+	local stroke = Instance.new("UIStroke")
+	stroke.Thickness = 2
+	stroke.Parent = name
+	name.Parent = bb
+
+	local back = Instance.new("Frame")
+	back.Size = UDim2.new(1, 0, 0.4, 0)
+	back.Position = UDim2.new(0, 0, 0.55, 0)
+	back.BackgroundColor3 = Color3.fromRGB(25, 25, 30)
+	back.BorderSizePixel = 0
+	local c1 = Instance.new("UICorner")
+	c1.CornerRadius = UDim.new(0.5, 0)
+	c1.Parent = back
+	local s2 = Instance.new("UIStroke")
+	s2.Thickness = 1.5
+	s2.Color = Color3.new(0, 0, 0)
+	s2.Parent = back
+	back.Parent = bb
+
+	local fill = Instance.new("Frame")
+	fill.Size = UDim2.fromScale(1, 1)
+	fill.BackgroundColor3 = Color3.fromRGB(90, 230, 90)
+	fill.BorderSizePixel = 0
+	local c2 = Instance.new("UICorner")
+	c2.CornerRadius = UDim.new(0.5, 0)
+	c2.Parent = fill
+	fill.Parent = back
+
+	local hpText = Instance.new("TextLabel")
+	hpText.Size = UDim2.fromScale(1, 1)
+	hpText.BackgroundTransparency = 1
+	hpText.Text = Config.Format(def.hp)
+	hpText.TextColor3 = Color3.new(1, 1, 1)
+	hpText.TextScaled = true
+	hpText.Font = Enum.Font.GothamBold
+	hpText.ZIndex = 2
+	local s3 = Instance.new("UIStroke")
+	s3.Thickness = 1.5
+	s3.Parent = hpText
+	hpText.Parent = back
+
+	return fill, hpText
+end
+
+local function spawnPet(arena)
+	if counts[arena.index] >= arena.def.maxPets then
+		return
+	end
+	local def = pickDef(arena.def)
+	local model = PetModels.Build(def)
+	model:SetAttribute("WildPet", true)
+	model:SetAttribute("Arena", arena.index)
+	local fill, hpText = createInfo(model, def)
+	local pos = randomPoint(arena)
+	local st = {
+		def = def, arena = arena, hp = def.hp, maxHp = def.hp,
+		pos = pos, target = randomPoint(arena), wait = rng:NextNumber() * 2,
+		yaw = rng:NextNumber() * math.pi * 2, phase = rng:NextNumber() * 10,
+		speed = def.speed or 7, fill = fill, hpText = hpText,
+		groundY = arena.floorY + PetModels.GroundOffset(def),
+	}
+	model:PivotTo(CFrame.new(pos.X, st.groundY, pos.Z) * CFrame.Angles(0, st.yaw, 0))
+	model.Parent = arena.folder
+	active[model] = st
+	counts[arena.index] = counts[arena.index] + 1
+end
+
+local function popEffect(position, color)
+	local p = Instance.new("Part")
+	p.Anchored = true
+	p.CanCollide = false
+	p.CanQuery = false
+	p.Transparency = 1
+	p.Size = Vector3.new(1, 1, 1)
+	p.CFrame = CFrame.new(position)
+	p.Parent = workspace
+	local pe = Instance.new("ParticleEmitter")
+	pe.Texture = "rbxasset://textures/particles/sparkles_main.dds"
+	pe.Color = ColorSequence.new(color, Color3.new(1, 1, 1))
+	pe.LightEmission = 1
+	pe.Speed = NumberRange.new(10, 22)
+	pe.SpreadAngle = Vector2.new(180, 180)
+	pe.Lifetime = NumberRange.new(0.4, 0.8)
+	pe.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(1, 0) })
+	pe.Rate = 0
+	pe.Parent = p
+	pe:Emit(40)
+	game:GetService("Debris"):AddItem(p, 1.5)
+end
+
+local function kill(model, st, player)
+	active[model] = nil
+	counts[st.arena.index] = counts[st.arena.index] - 1
+	local def = st.def
+	local rarity = Config.Rarities[def.rarity]
+	popEffect(st.pos + Vector3.new(0, st.groundY, 0), def.color)
+	model:Destroy()
+
+	local prof = Data.Get(player)
+	if prof then
+		local coins = def.reward * Data.CoinMultiplier(player)
+		Data.AddCoins(player, coins)
+		prof.Kills = prof.Kills + 1
+		local uid = Data.AddPet(player, def.name)
+		if uid then
+			Data.Notify(player, "🐾 " .. def.name .. " (" .. rarity.label .. ") gefangen!  +" .. Config.Format(coins) .. " Coins", rarity.color)
+			if Base then
+				Base.AutoPlaceIfFree(player, uid)
+			end
+		else
+			local bonus = def.income * Config.SellMultiplier
+			Data.AddCoins(player, bonus)
+			Data.Notify(player, "Inventar voll! " .. def.name .. " verkauft: +" .. Config.Format(coins + bonus) .. " Coins",
+				Color3.fromRGB(255, 200, 80), "full")
+		end
+		Data.Sync(player, true)
+	end
+
+	task.delay(st.arena.def.respawn or 4, function()
+		spawnPet(st.arena)
+	end)
+end
+
+-- Rueckgabe: ok, killed, damage
+function PetService.Damage(model, player, damage)
+	local st = active[model]
+	if not st then
+		return false
+	end
+	if not Data.IsArenaUnlocked(player, st.arena.index) then
+		Data.Notify(player, "🔒 Schalte zuerst Arena " .. st.arena.index .. " frei!", Color3.fromRGB(255, 120, 120), "locked")
+		return false
+	end
+	st.hp = st.hp - damage
+	-- Treffer-Blitz
+	local hl = Instance.new("Highlight")
+	hl.FillColor = Color3.new(1, 1, 1)
+	hl.FillTransparency = 0.35
+	hl.OutlineTransparency = 1
+	hl.DepthMode = Enum.HighlightDepthMode.Occluded
+	hl.Parent = model
+	game:GetService("Debris"):AddItem(hl, 0.08)
+
+	if st.hp <= 0 then
+		kill(model, st, player)
+		return true, true, damage
+	end
+	local ratio = math.clamp(st.hp / st.maxHp, 0, 1)
+	st.fill.Size = UDim2.fromScale(ratio, 1)
+	st.fill.BackgroundColor3 = Color3.fromRGB(255, 70, 70):Lerp(Color3.fromRGB(90, 230, 90), ratio)
+	st.hpText.Text = Config.Format(st.hp)
+	-- Getroffene Pets rennen kurz schneller weg
+	st.scared = 1.2
+	return true, false, damage
+end
+
+local function update(dt, now)
+	-- Spielerpositionen einmal pro Tick sammeln
+	local roots = {}
+	for _, player in ipairs(Players:GetPlayers()) do
+		local char = player.Character
+		local hrp = char and char:FindFirstChild("HumanoidRootPart")
+		if hrp then
+			table.insert(roots, hrp.Position)
+		end
+	end
+	-- Nur Arenen bewegen, in deren Naehe Spieler sind
+	local awake = {}
+	for _, arena in ipairs(Map.Arenas) do
+		for _, pos in ipairs(roots) do
+			if (pos - arena.center).Magnitude < 260 then
+				awake[arena.index] = true
+				break
+			end
+		end
+	end
+
+	for model, st in pairs(active) do
+		local arena = st.arena
+		if awake[arena.index] then
+			local flee = arena.def.flee
+			local away = Vector3.zero
+			local threatened = false
+			if flee > 0 then
+				for _, pos in ipairs(roots) do
+					local diff = Vector3.new(st.pos.X - pos.X, 0, st.pos.Z - pos.Z)
+					local d = diff.Magnitude
+					if d < flee and d > 0.01 and math.abs(pos.Y - st.groundY) < 30 then
+						away = away + diff.Unit * (flee - d)
+						threatened = true
+					end
+				end
+			end
+
+			local speed = st.speed
+			if st.scared and st.scared > 0 then
+				st.scared = st.scared - dt
+				speed = speed * 1.5
+			end
+
+			local moving = false
+			if threatened and away.Magnitude > 0.01 then
+				st.target = clampToArena(arena, st.pos + away.Unit * 12)
+				speed = speed * 1.6
+				st.wait = 0
+			end
+			local toTarget = Vector3.new(st.target.X - st.pos.X, 0, st.target.Z - st.pos.Z)
+			if st.wait > 0 then
+				st.wait = st.wait - dt
+			elseif toTarget.Magnitude < 1.5 then
+				st.target = randomPoint(arena)
+				st.wait = rng:NextNumber(0.5, 2.5)
+			else
+				local step = math.min(speed * dt, toTarget.Magnitude)
+				st.pos = clampToArena(arena, st.pos + toTarget.Unit * step)
+				local targetYaw = math.atan2(-toTarget.X, -toTarget.Z)
+				local diffYaw = (targetYaw - st.yaw + math.pi) % (math.pi * 2) - math.pi
+				st.yaw = st.yaw + diffYaw * math.min(1, dt * 8)
+				moving = true
+			end
+
+			local bob = moving and math.abs(math.sin(now * speed * 1.2 + st.phase)) * 0.7 or math.sin(now * 2 + st.phase) * 0.1
+			model:PivotTo(CFrame.new(st.pos.X, st.groundY + bob, st.pos.Z) * CFrame.Angles(0, st.yaw, 0))
+		end
+	end
+end
+
+function PetService.Init(map, data, remotes, base)
+	Map, Data, Remotes, Base = map, data, remotes, base
+	for _, arena in ipairs(Map.Arenas) do
+		counts[arena.index] = 0
+		for _ = 1, arena.def.maxPets do
+			spawnPet(arena)
+		end
+	end
+	local acc = 0
+	RunService.Heartbeat:Connect(function(dt)
+		acc = acc + dt
+		if acc >= TICK then
+			local step = math.min(acc, 0.2)
+			acc = 0
+			update(step, os.clock())
+		end
+	end)
+end
+
+return PetService
+]]></ProtectedString>
+        </Properties>
+      </Item>
+      <Item class="ModuleScript" referent="RBX00000012">
+        <Properties>
+          <string name="Name">ShopService</string>
+          <ProtectedString name="Source"><![CDATA[--[[
+	Waffenladen, Arena-Tore, Robux-Shop (Developer Products + Game Passes) und Ladentueren.
+]]
+
+local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
+local TweenService = game:GetService("TweenService")
+local MarketplaceService = game:GetService("MarketplaceService")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local Config = require(ReplicatedStorage:WaitForChild("Config"))
+local WeaponModels = require(ReplicatedStorage:WaitForChild("WeaponModels"))
+
+local ShopService = {}
+
+local Data, Remotes, Map, Base
+
+---------------------------------------------------------------------------
+-- Waffen
+---------------------------------------------------------------------------
+function ShopService.GiveWeapon(player)
+	local prof = Data.Get(player)
+	if not prof then
+		return
+	end
+	local weapon = Config.WeaponByName[prof.Equipped] or Config.Weapons[1]
+	local function clear(container)
+		if not container then
+			return
+		end
+		for _, item in ipairs(container:GetChildren()) do
+			if item:IsA("Tool") and item:GetAttribute("Weapon") then
+				item:Destroy()
+			end
+		end
+	end
+	local backpack = player:FindFirstChildOfClass("Backpack")
+	clear(backpack)
+	local wasEquipped = player.Character and player.Character:FindFirstChildOfClass("Tool") ~= nil
+	clear(player.Character)
+	if not backpack then
+		return
+	end
+	local tool = WeaponModels.Build(weapon)
+	tool.Parent = backpack
+	if wasEquipped and player.Character then
+		local hum = player.Character:FindFirstChildOfClass("Humanoid")
+		if hum then
+			hum:EquipTool(tool)
+		end
+	end
+end
+
+local function equip(player, name)
+	local prof = Data.Get(player)
+	if not prof or not prof.Weapons[name] or not Config.WeaponByName[name] then
+		return
+	end
+	prof.Equipped = name
+	ShopService.GiveWeapon(player)
+	Data.Sync(player, true)
+	Data.Notify(player, "🔫 " .. name .. " ausgerüstet!", Config.WeaponByName[name].color)
+end
+
+local function buyWeapon(player, weapon)
+	local prof = Data.Get(player)
+	if not prof then
+		return
+	end
+	if prof.Weapons[weapon.name] then
+		equip(player, weapon.name)
+		return
+	end
+	if Data.SpendCoins(player, weapon.cost) then
+		prof.Weapons[weapon.name] = true
+		Data.Notify(player, "🎉 " .. weapon.name .. " gekauft!", weapon.color)
+		equip(player, weapon.name)
+	else
+		Data.Notify(player, "Nicht genug Coins! Du brauchst " .. Config.Format(weapon.cost) .. " Coins.",
+			Color3.fromRGB(255, 120, 120), "coins")
+	end
+end
+
+---------------------------------------------------------------------------
+-- Arena-Tore
+---------------------------------------------------------------------------
+local function unlockArena(player, i)
+	local prof = Data.Get(player)
+	local arena = Map.Arenas[i]
+	if not prof or not arena then
+		return
+	end
+	if Data.IsArenaUnlocked(player, i) then
+		return
+	end
+	if not Data.IsArenaUnlocked(player, i - 1) then
+		Data.Notify(player, "Schalte zuerst Arena " .. (i - 1) .. " frei!", Color3.fromRGB(255, 120, 120), "gateorder")
+		return
+	end
+	local cost = arena.def.unlockCost
+	if Data.SpendCoins(player, cost) then
+		prof.Unlocked[tostring(i)] = true
+		Data.Sync(player, true)
+		Data.Notify(player, "🔓 Arena " .. i .. " • " .. arena.def.name .. " freigeschaltet!", arena.def.accent)
+		if arena.def.flee > 0 and prof.Range < arena.def.flee + 10 then
+			Data.Notify(player, "Tipp: Die Pets hier fliehen! Trainiere mehr Reichweite (" .. arena.def.flee .. "+).",
+				Color3.fromRGB(255, 220, 120))
+		end
+	else
+		Data.Notify(player, "Du brauchst " .. Config.Format(cost) .. " Coins für Arena " .. i .. ".",
+			Color3.fromRGB(255, 120, 120), "gatecoins")
+	end
+end
+
+---------------------------------------------------------------------------
+-- Robux
+---------------------------------------------------------------------------
+local function grantProduct(player, item)
+	local prof = Data.Get(player)
+	local rt = Data.Runtime(player)
+	if not prof or not rt then
+		return false
+	end
+	if item.isPass then
+		rt.Passes[item.key] = true
+		if item.weapon then
+			prof.Weapons[item.weapon] = true
+			prof.Equipped = item.weapon
+			ShopService.GiveWeapon(player)
+		end
+		Base.RecalcIncome(player)
+		Base.RefreshDisplays(player)
+	elseif item.kind == "coins" then
+		local amount = math.max(item.min, rt.Income * 60 * item.minutes)
+		Data.AddCoins(player, amount)
+		Data.Notify(player, "💰 +" .. Config.Format(amount) .. " Coins", Color3.fromRGB(255, 220, 60))
+	elseif item.kind == "range" then
+		prof.Range = prof.Range + item.amount
+	end
+	Data.Notify(player, "💎 Danke für deinen Kauf: " .. item.name .. "!", Color3.fromRGB(140, 255, 160))
+	Data.Sync(player, true)
+	return true
+end
+
+local function promptRobux(player, item)
+	if not item then
+		return
+	end
+	local rt = Data.Runtime(player)
+	if item.isPass and rt and rt.Passes[item.key] then
+		Data.Notify(player, "Du besitzt " .. item.name .. " schon!", Color3.fromRGB(140, 255, 160), "owned")
+		return
+	end
+	if item.id == 0 then
+		if RunService:IsStudio() and Config.StudioFreePurchases then
+			Data.Notify(player, "(Studio-Test) Gratis gekauft: " .. item.name, Color3.fromRGB(200, 200, 255))
+			grantProduct(player, item)
+		else
+			Data.Notify(player, "Dieses Produkt ist noch nicht eingerichtet (ID in Config fehlt).", Color3.fromRGB(255, 160, 80))
+		end
+		return
+	end
+	if item.isPass then
+		MarketplaceService:PromptGamePassPurchase(player, item.id)
+	else
+		MarketplaceService:PromptProductPurchase(player, item.id)
+	end
+end
+
+local function processReceipt(info)
+	local player = Players:GetPlayerByUserId(info.PlayerId)
+	if not player then
+		return Enum.ProductPurchaseDecision.NotProcessedYet
+	end
+	local prof = Data.Get(player)
+	if not prof then
+		return Enum.ProductPurchaseDecision.NotProcessedYet
+	end
+	for _, id in ipairs(prof.Receipts) do
+		if id == info.PurchaseId then
+			return Enum.ProductPurchaseDecision.PurchaseGranted
+		end
+	end
+	local item
+	for _, p in ipairs(Config.DevProducts) do
+		if p.id == info.ProductId then
+			item = p
+		end
+	end
+	if not item then
+		return Enum.ProductPurchaseDecision.NotProcessedYet
+	end
+	if not grantProduct(player, item) then
+		return Enum.ProductPurchaseDecision.NotProcessedYet
+	end
+	table.insert(prof.Receipts, info.PurchaseId)
+	while #prof.Receipts > 50 do
+		table.remove(prof.Receipts, 1)
+	end
+	Data.Save(player)
+	return Enum.ProductPurchaseDecision.PurchaseGranted
+end
+
+function ShopService.LoadPasses(player)
+	local rt = Data.Runtime(player)
+	local prof = Data.Get(player)
+	if not rt or not prof then
+		return
+	end
+	for _, pass in ipairs(Config.GamePasses) do
+		if pass.id ~= 0 then
+			local ok, owns = pcall(function()
+				return MarketplaceService:UserOwnsGamePassAsync(player.UserId, pass.id)
+			end)
+			if ok and owns then
+				rt.Passes[pass.key] = true
+				if pass.weapon then
+					prof.Weapons[pass.weapon] = true
+				end
+			end
+		end
+	end
+end
+
+---------------------------------------------------------------------------
+-- Schiebetueren
+---------------------------------------------------------------------------
+local function runDoors()
+	local isOpen = false
+	local info = TweenInfo.new(0.5, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
+	task.spawn(function()
+		while true do
+			task.wait(0.2)
+			local near = false
+			for _, player in ipairs(Players:GetPlayers()) do
+				local hrp = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
+				if hrp and (hrp.Position - Map.RobuxDoorCenter).Magnitude < 14 then
+					near = true
+					break
+				end
+			end
+			if near ~= isOpen then
+				isOpen = near
+				for _, door in ipairs(Map.RobuxDoors) do
+					TweenService:Create(door.part, info, { CFrame = near and door.open or door.closed }):Play()
+				end
+			end
+		end
+	end)
+end
+
+---------------------------------------------------------------------------
+function ShopService.Init(map, data, remotes, base)
+	Map, Data, Remotes, Base = map, data, remotes, base
+
+	for _, stand in ipairs(Map.WeaponStands) do
+		stand.prompt.Triggered:Connect(function(player)
+			buyWeapon(player, stand.weapon)
+		end)
+	end
+
+	for _, arena in ipairs(Map.Arenas) do
+		if arena.gate then
+			local pr = arena.gate:FindFirstChildOfClass("ProximityPrompt")
+			pr.Triggered:Connect(function(player)
+				unlockArena(player, arena.index)
+			end)
+		end
+	end
+
+	for _, display in ipairs(Map.RobuxDisplays) do
+		display.prompt.Triggered:Connect(function(player)
+			promptRobux(player, display.item)
+		end)
+	end
+
+	Remotes.EquipWeapon.OnServerEvent:Connect(function(player, name)
+		if type(name) == "string" then
+			equip(player, name)
+		end
+	end)
+	Remotes.BuyRobux.OnServerEvent:Connect(function(player, key)
+		if type(key) == "string" then
+			promptRobux(player, Config.ProductByKey[key])
+		end
+	end)
+	Remotes.UnlockArena.OnServerEvent:Connect(function(player, i)
+		if type(i) == "number" then
+			unlockArena(player, i)
+		end
+	end)
+
+	MarketplaceService.ProcessReceipt = processReceipt
+	MarketplaceService.PromptGamePassPurchaseFinished:Connect(function(player, passId, purchased)
+		if not purchased then
+			return
+		end
+		for _, pass in ipairs(Config.GamePasses) do
+			if pass.id == passId then
+				grantProduct(player, pass)
+			end
+		end
+	end)
+
+	runDoors()
+end
+
+return ShopService
+]]></ProtectedString>
+        </Properties>
+      </Item>
+      <Item class="ModuleScript" referent="RBX00000013">
+        <Properties>
+          <string name="Name">TrainingService</string>
+          <ProtectedString name="Source"><![CDATA[--[[
+	Training: Auf einer Trainings-Plattform stehen = Reichweite steigt jede Sekunde.
+]]
+
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local Config = require(ReplicatedStorage:WaitForChild("Config"))
+
+local TrainingService = {}
+
+function TrainingService.Init(map, data, remotes)
+	task.spawn(function()
+		while true do
+			task.wait(1)
+			for _, player in ipairs(Players:GetPlayers()) do
+				local prof = data.Get(player)
+				local rt = data.Runtime(player)
+				local char = player.Character
+				local hrp = char and char:FindFirstChild("HumanoidRootPart")
+				if prof and rt and hrp then
+					for _, pad in ipairs(map.TrainingPads) do
+						local flat = Vector3.new(hrp.Position.X - pad.center.X, 0, hrp.Position.Z - pad.center.Z)
+						if flat.Magnitude <= pad.radius and math.abs(hrp.Position.Y - pad.top) < 7 then
+							if prof.Range >= pad.def.req then
+								local gain = pad.def.gain * (rt.Passes.DoubleTraining and 2 or 1)
+								prof.Range = prof.Range + gain
+								data.Sync(player, false)
+								remotes.HitFX:FireClient(player, hrp.Position + Vector3.new(0, 3, 0),
+									"+" .. gain .. " 🎯", pad.def.color)
+							else
+								data.Notify(player, "🔒 " .. pad.def.name .. " benötigt " .. Config.Format(pad.def.req) .. " Reichweite",
+									Color3.fromRGB(255, 140, 120), "pad" .. pad.def.name)
+							end
+							break
+						end
+					end
+				end
+			end
+		end
+	end)
+end
+
+return TrainingService
+]]></ProtectedString>
+        </Properties>
+      </Item>
+    </Item>
+  </Item>
+  <Item class="StarterPlayer" referent="RBX00000001">
+    <Properties>
+      <string name="Name">StarterPlayer</string>
+      <float name="CameraMaxZoomDistance">200</float>
+    </Properties>
+    <Item class="StarterPlayerScripts" referent="RBX00000002">
+      <Properties><string name="Name">StarterPlayerScripts</string></Properties>
+      <Item class="LocalScript" referent="RBX00000003">
+        <Properties>
+          <string name="Name">Client</string>
+          <ProtectedString name="Source"><![CDATA[--[[
+	PET ARENA SHOOTER - Client
+	HUD, Menues (Pets, Waffen, Teleport, Robux-Shop), Schiessen, Effekte.
+]]
+
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+local TweenService = game:GetService("TweenService")
+local CollectionService = game:GetService("CollectionService")
+local UserInputService = game:GetService("UserInputService")
+local Debris = game:GetService("Debris")
+local SoundService = game:GetService("SoundService")
+
+local player = Players.LocalPlayer
+local camera = workspace.CurrentCamera
+local Config = require(ReplicatedStorage:WaitForChild("Config"))
+local RemoteFolder = ReplicatedStorage:WaitForChild("Remotes")
+local R = {}
+for _, name in ipairs({ "Snapshot", "Notify", "ShotFX", "HitFX", "Shoot", "PetAction", "EquipWeapon",
+	"Teleport", "BuyRobux", "UnlockArena", "Ready" }) do
+	R[name] = RemoteFolder:WaitForChild(name)
+end
+
+local state = {
+	Coins = 0, Range = Config.StartRange, Income = 0, Kills = 0,
+	Pets = {}, Weapons = {}, Equipped = "", Unlocked = { ["1"] = true }, Passes = {},
+}
+
+local WHITE = Color3.new(1, 1, 1)
+local GOLD = Color3.fromRGB(255, 210, 70)
+local BLUE = Color3.fromRGB(90, 190, 255)
+local GREEN = Color3.fromRGB(110, 240, 130)
+local RED = Color3.fromRGB(255, 90, 90)
+local DARK = Color3.fromRGB(22, 24, 36)
+local ROW = Color3.fromRGB(38, 41, 58)
+
+---------------------------------------------------------------------------
+-- UI-Helfer
+---------------------------------------------------------------------------
+local function new(class, props, parent)
+	local o = Instance.new(class)
+	for k, v in pairs(props or {}) do
+		o[k] = v
+	end
+	if parent then
+		o.Parent = parent
+	end
+	return o
+end
+
+local function corner(o, r)
+	new("UICorner", { CornerRadius = UDim.new(0, r or 12) }, o)
+end
+
+local function border(o, color, thickness)
+	new("UIStroke", { Color = color or Color3.new(0, 0, 0), Thickness = thickness or 2,
+		ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, o)
+end
+
+local function textStroke(o, thickness)
+	new("UIStroke", { Color = Color3.new(0, 0, 0), Thickness = thickness or 1.5, Transparency = 0.2 }, o)
+end
+
+local function pad(o, px)
+	new("UIPadding", { PaddingLeft = UDim.new(0, px), PaddingRight = UDim.new(0, px),
+		PaddingTop = UDim.new(0, px / 2), PaddingBottom = UDim.new(0, px / 2) }, o)
+end
+
+local function label(parent, props)
+	local l = new("TextLabel", {
+		BackgroundTransparency = 1, TextColor3 = WHITE, Font = Enum.Font.GothamBold,
+		TextScaled = true, TextXAlignment = Enum.TextXAlignment.Left,
+	}, parent)
+	for k, v in pairs(props) do
+		l[k] = v
+	end
+	return l
+end
+
+local function button(parent, text, color, pos, size, onClick)
+	local b = new("TextButton", {
+		Text = text, Font = Enum.Font.FredokaOne, TextScaled = true, TextColor3 = WHITE,
+		BackgroundColor3 = color, Position = pos, Size = size, AutoButtonColor = true,
+	}, parent)
+	corner(b, 10)
+	pad(b, 8)
+	textStroke(b, 1.5)
+	new("UIGradient", { Color = ColorSequence.new(WHITE, Color3.fromRGB(200, 200, 200)), Rotation = 90 }, b)
+	b.Activated:Connect(onClick)
+	return b
+end
+
+---------------------------------------------------------------------------
+-- Sound
+---------------------------------------------------------------------------
+local function playSound(id, volume, speed)
+	local s = new("Sound", { SoundId = id, Volume = volume or 0.5, PlaybackSpeed = speed or 1 }, SoundService)
+	s:Play()
+	Debris:AddItem(s, 3)
+end
+local SND_NOTIFY = "rbxasset://sounds/electronicpingshort.wav"
+
+---------------------------------------------------------------------------
+-- Haupt-GUI
+---------------------------------------------------------------------------
+local gui = new("ScreenGui", { Name = "PetArenaHUD", ResetOnSpawn = false, ZIndexBehavior = Enum.ZIndexBehavior.Sibling },
+	player:WaitForChild("PlayerGui"))
+local uiScale = new("UIScale", {}, gui)
+local function updateScale()
+	uiScale.Scale = math.clamp(camera.ViewportSize.Y / 850, 0.6, 1.3)
+end
+updateScale()
+camera:GetPropertyChangedSignal("ViewportSize"):Connect(updateScale)
+
+-- Obere Leiste
+local top = new("Frame", { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 6),
+	Size = UDim2.fromOffset(640, 50), BackgroundTransparency = 1 }, gui)
+new("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, HorizontalAlignment = Enum.HorizontalAlignment.Center,
+	Padding = UDim.new(0, 10) }, top)
+
+local function pill(icon, color, order)
+	local f = new("Frame", { Size = UDim2.fromOffset(200, 46), BackgroundColor3 = DARK, BackgroundTransparency = 0.1,
+		LayoutOrder = order }, top)
+	corner(f, 23)
+	border(f, color, 2.5)
+	label(f, { Size = UDim2.fromOffset(46, 46), Text = icon, TextXAlignment = Enum.TextXAlignment.Center })
+	local v = label(f, { Position = UDim2.fromOffset(46, 6), Size = UDim2.new(1, -58, 1, -12), Text = "0",
+		TextColor3 = color, Font = Enum.Font.FredokaOne })
+	textStroke(v, 1.5)
+	return v
+end
+local coinsLabel = pill("💰", GOLD, 1)
+local rangeLabel = pill("🎯", BLUE, 2)
+local incomeLabel = pill("⚡", GREEN, 3)
+
+local goalLabel = label(gui, { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 60),
+	Size = UDim2.fromOffset(560, 24), TextXAlignment = Enum.TextXAlignment.Center, Text = "",
+	TextColor3 = Color3.fromRGB(230, 230, 255), Font = Enum.Font.GothamBold })
+textStroke(goalLabel, 1.5)
+
+-- Linkes Menue
+local menu = new("Frame", { AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.new(0, 10, 0.5, 0),
+	Size = UDim2.fromOffset(84, 400), BackgroundTransparency = 1 }, gui)
+new("UIListLayout", { Padding = UDim.new(0, 10), VerticalAlignment = Enum.VerticalAlignment.Center }, menu)
+
+-- Benachrichtigungen
+local toastHolder = new("Frame", { AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -110),
+	Size = UDim2.fromOffset(560, 200), BackgroundTransparency = 1 }, gui)
+new("UIListLayout", { VerticalAlignment = Enum.VerticalAlignment.Bottom, HorizontalAlignment = Enum.HorizontalAlignment.Center,
+	Padding = UDim.new(0, 6), SortOrder = Enum.SortOrder.LayoutOrder }, toastHolder)
+local toastCount = 0
+
+local function toast(text, color)
+	toastCount = toastCount + 1
+	local items = {}
+	for _, c in ipairs(toastHolder:GetChildren()) do
+		if c:IsA("TextLabel") then
+			table.insert(items, c)
+		end
+	end
+	if #items >= 4 then
+		items[1]:Destroy()
+	end
+	local t = label(toastHolder, { Size = UDim2.fromOffset(540, 36), Text = text, TextColor3 = color or WHITE,
+		BackgroundColor3 = DARK, BackgroundTransparency = 0.15, TextXAlignment = Enum.TextXAlignment.Center,
+		Font = Enum.Font.FredokaOne, LayoutOrder = toastCount, TextTransparency = 1 })
+	corner(t, 12)
+	pad(t, 12)
+	border(t, color or WHITE, 2)
+	textStroke(t, 1.5)
+	TweenService:Create(t, TweenInfo.new(0.2), { TextTransparency = 0 }):Play()
+	task.delay(3.2, function()
+		if t.Parent then
+			local tw = TweenService:Create(t, TweenInfo.new(0.4), { TextTransparency = 1, BackgroundTransparency = 1 })
+			tw:Play()
+			tw.Completed:Wait()
+			t:Destroy()
+		end
+	end)
+end
+
+---------------------------------------------------------------------------
+-- Panels
+---------------------------------------------------------------------------
+local panels = {}
+local refreshers = {}
+
+local function makePanel(key, title, color)
+	local p = new("Frame", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.53),
+		Size = UDim2.fromOffset(600, 470), BackgroundColor3 = DARK, Visible = false }, gui)
+	corner(p, 18)
+	border(p, color, 3)
+	new("UIGradient", { Color = ColorSequence.new(Color3.fromRGB(255, 255, 255), Color3.fromRGB(170, 170, 190)), Rotation = 90 }, p)
+	local head = label(p, { Position = UDim2.fromOffset(20, 10), Size = UDim2.new(1, -90, 0, 40), Text = title,
+		TextColor3 = color, Font = Enum.Font.FredokaOne })
+	textStroke(head, 2)
+	button(p, "X", RED, UDim2.new(1, -54, 0, 10), UDim2.fromOffset(42, 42), function()
+		p.Visible = false
+	end)
+	local scroll = new("ScrollingFrame", { Position = UDim2.fromOffset(14, 62), Size = UDim2.new(1, -28, 1, -76),
+		BackgroundTransparency = 1, BorderSizePixel = 0, ScrollBarThickness = 6, CanvasSize = UDim2.new(),
+		AutomaticCanvasSize = Enum.AutomaticSize.Y, ScrollBarImageColor3 = color }, p)
+	new("UIListLayout", { Padding = UDim.new(0, 8), SortOrder = Enum.SortOrder.LayoutOrder,
+		HorizontalAlignment = Enum.HorizontalAlignment.Center }, scroll)
+	new("UIPadding", { PaddingTop = UDim.new(0, 4), PaddingBottom = UDim.new(0, 4) }, scroll)
+	panels[key] = { frame = p, scroll = scroll }
+	return panels[key]
+end
+
+local function clear(scroll)
+	for _, c in ipairs(scroll:GetChildren()) do
+		if c:IsA("GuiObject") then
+			c:Destroy()
+		end
+	end
+end
+
+local function row(scroll, order, height, accent)
+	local f = new("Frame", { Size = UDim2.new(1, -10, 0, height or 64), BackgroundColor3 = ROW, LayoutOrder = order }, scroll)
+	corner(f, 12)
+	if accent then
+		local bar = new("Frame", { Size = UDim2.new(0, 6, 1, -14), Position = UDim2.fromOffset(7, 7),
+			BackgroundColor3 = accent, BorderSizePixel = 0 }, f)
+		corner(bar, 3)
+	end
+	return f
+end
+
+local function refresh(key)
+	local pn = panels[key]
+	if pn and pn.frame.Visible and refreshers[key] then
+		refreshers[key](pn.scroll)
+	end
+end
+
+local function togglePanel(key)
+	local target = panels[key]
+	local open = not target.frame.Visible
+	for _, pn in pairs(panels) do
+		pn.frame.Visible = false
+	end
+	target.frame.Visible = open
+	refresh(key)
+end
+
+local function refreshAll()
+	for key in pairs(panels) do
+		refresh(key)
+	end
+end
+
+-- PETS ---------------------------------------------------------------
+makePanel("Pets", "🐾 Meine Pets", Color3.fromRGB(255, 160, 220))
+refreshers.Pets = function(scroll)
+	clear(scroll)
+	local pets = {}
+	local placed = 0
+	for _, pet in ipairs(state.Pets) do
+		if Config.PetByName[pet.n] then
+			table.insert(pets, pet)
+			if pet.s > 0 then
+				placed = placed + 1
+			end
+		end
+	end
+	table.sort(pets, function(a, b)
+		if (a.s > 0) ~= (b.s > 0) then
+			return a.s > 0
+		end
+		return Config.PetByName[a.n].income > Config.PetByName[b.n].income
+	end)
+	local headRow = row(scroll, 0, 50)
+	label(headRow, { Position = UDim2.fromOffset(14, 10), Size = UDim2.new(0.55, -14, 0, 30),
+		Text = "Pets: " .. #pets .. "/" .. Config.MaxPets .. "   •   Platziert: " .. placed .. "/" .. Config.PedestalsPerPlot })
+	button(headRow, "⭐ Beste platzieren", Color3.fromRGB(90, 170, 90), UDim2.new(0.58, 0, 0, 7), UDim2.new(0.42, -10, 0, 36),
+		function()
+			R.PetAction:FireServer("placeBest")
+		end)
+	if #pets == 0 then
+		local r = row(scroll, 1, 60)
+		label(r, { Position = UDim2.fromOffset(16, 10), Size = UDim2.new(1, -32, 1, -20), TextXAlignment = Enum.TextXAlignment.Center,
+			Text = "Noch keine Pets – lauf nach vorne in die Arenen und schieße welche ab!" })
+		return
+	end
+	for i, pet in ipairs(pets) do
+		local def = Config.PetByName[pet.n]
+		local rarity = Config.Rarities[def.rarity]
+		local r = row(scroll, i, 64, rarity.color)
+		local mult = state.Passes.DoubleCoins and 2 or 1
+		label(r, { Position = UDim2.fromOffset(22, 6), Size = UDim2.new(0.45, -22, 0, 28), Text = def.name,
+			TextColor3 = rarity.color, Font = Enum.Font.FredokaOne })
+		label(r, { Position = UDim2.fromOffset(22, 34), Size = UDim2.new(0.45, -22, 0, 22),
+			Text = rarity.label .. "  •  +" .. Config.Format(def.income * mult) .. "/s" .. (pet.s > 0 and ("  •  📍" .. pet.s) or ""),
+			TextColor3 = Color3.fromRGB(200, 200, 215) })
+		if pet.s > 0 then
+			button(r, "Entfernen", Color3.fromRGB(110, 110, 130), UDim2.new(0.47, 0, 0, 12), UDim2.new(0.24, 0, 0, 40), function()
+				R.PetAction:FireServer("remove", pet.u)
+			end)
+		else
+			button(r, "Platzieren", Color3.fromRGB(70, 170, 90), UDim2.new(0.47, 0, 0, 12), UDim2.new(0.24, 0, 0, 40), function()
+				R.PetAction:FireServer("place", pet.u)
+			end)
+		end
+		button(r, "💰 " .. Config.Format(def.income * Config.SellMultiplier), Color3.fromRGB(200, 80, 80),
+			UDim2.new(0.73, 0, 0, 12), UDim2.new(0.27, -10, 0, 40), function()
+				R.PetAction:FireServer("sell", pet.u)
+			end)
+	end
+end
+
+-- WAFFEN -------------------------------------------------------------
+makePanel("Weapons", "🔫 Waffen", Color3.fromRGB(255, 150, 80))
+refreshers.Weapons = function(scroll)
+	clear(scroll)
+	for i, w in ipairs(Config.Weapons) do
+		local r = row(scroll, i, 66, w.color)
+		label(r, { Position = UDim2.fromOffset(22, 6), Size = UDim2.new(0.6, -22, 0, 28), Text = w.name,
+			TextColor3 = w.color, Font = Enum.Font.FredokaOne })
+		label(r, { Position = UDim2.fromOffset(22, 36), Size = UDim2.new(0.6, -22, 0, 22),
+			Text = "💥 " .. Config.Format(w.damage) .. "   🎯 +" .. w.rangeBonus .. "   ⏱ " .. string.format("%.1f", 1 / w.cooldown) .. "/s",
+			TextColor3 = Color3.fromRGB(200, 200, 215) })
+		if state.Equipped == w.name then
+			label(r, { Position = UDim2.new(0.62, 0, 0, 14), Size = UDim2.new(0.38, -12, 0, 38), Text = "✅ Ausgerüstet",
+				TextColor3 = GREEN, TextXAlignment = Enum.TextXAlignment.Center, Font = Enum.Font.FredokaOne })
+		elseif state.Weapons[w.name] then
+			button(r, "Ausrüsten", Color3.fromRGB(70, 150, 230), UDim2.new(0.62, 0, 0, 13), UDim2.new(0.38, -12, 0, 40), function()
+				R.EquipWeapon:FireServer(w.name)
+			end)
+		else
+			local canBuy = state.Coins >= w.cost
+			button(r, "💰 " .. Config.Format(w.cost) .. " • Laden", canBuy and Color3.fromRGB(70, 170, 90) or Color3.fromRGB(90, 90, 110),
+				UDim2.new(0.62, 0, 0, 13), UDim2.new(0.38, -12, 0, 40), function()
+					R.Teleport:FireServer("Weapons")
+					panels.Weapons.frame.Visible = false
+				end)
+		end
+	end
+end
+
+-- TELEPORT -----------------------------------------------------------
+makePanel("Teleport", "🗺️ Teleport", BLUE)
+refreshers.Teleport = function(scroll)
+	clear(scroll)
+	local places = {
+		{ "🏠 Meine Base", "Base" }, { "🌳 Start", "Hub" }, { "🎯 Training", "Training" },
+		{ "🔫 Waffenladen", "Weapons" }, { "💎 Robux-Shop", "Robux" },
+	}
+	for i, pl in ipairs(places) do
+		local r = row(scroll, i, 52)
+		button(r, pl[1], Color3.fromRGB(70, 130, 220), UDim2.fromOffset(8, 6), UDim2.new(1, -16, 1, -12), function()
+			R.Teleport:FireServer(pl[2])
+			panels.Teleport.frame.Visible = false
+		end)
+	end
+	for i, a in ipairs(Config.Arenas) do
+		local r = row(scroll, 10 + i, 58, a.accent)
+		local unlocked = state.Unlocked[tostring(i)]
+		label(r, { Position = UDim2.fromOffset(22, 6), Size = UDim2.new(0.55, -22, 0, 26), Text = "Arena " .. i .. " • " .. a.name,
+			TextColor3 = a.accent, Font = Enum.Font.FredokaOne })
+		label(r, { Position = UDim2.fromOffset(22, 32), Size = UDim2.new(0.55, -22, 0, 20),
+			Text = a.flee > 0 and ("Pets fliehen ab " .. a.flee .. " Studs") or "Pets fliehen nicht",
+			TextColor3 = Color3.fromRGB(200, 200, 215) })
+		if unlocked then
+			button(r, "Teleport", Color3.fromRGB(70, 170, 90), UDim2.new(0.58, 0, 0, 9), UDim2.new(0.42, -12, 0, 40), function()
+				R.Teleport:FireServer("Arena", i)
+				panels.Teleport.frame.Visible = false
+			end)
+		else
+			local canBuy = state.Unlocked[tostring(i - 1)] and state.Coins >= a.unlockCost
+			button(r, "🔒 " .. Config.Format(a.unlockCost), canBuy and Color3.fromRGB(220, 150, 40) or Color3.fromRGB(90, 90, 110),
+				UDim2.new(0.58, 0, 0, 9), UDim2.new(0.42, -12, 0, 40), function()
+					R.UnlockArena:FireServer(i)
+				end)
+		end
+	end
+end
+
+-- ROBUX-SHOP ---------------------------------------------------------
+makePanel("Shop", "💎 Robux-Shop", Color3.fromRGB(120, 255, 150))
+refreshers.Shop = function(scroll)
+	clear(scroll)
+	local items = {}
+	for _, p in ipairs(Config.GamePasses) do
+		table.insert(items, p)
+	end
+	for _, p in ipairs(Config.DevProducts) do
+		table.insert(items, p)
+	end
+	for i, item in ipairs(items) do
+		local color = item.isPass and GOLD or GREEN
+		local r = row(scroll, i, 66, color)
+		label(r, { Position = UDim2.fromOffset(22, 6), Size = UDim2.new(0.62, -22, 0, 28),
+			Text = (item.isPass and "⭐ " or "") .. item.name, TextColor3 = color, Font = Enum.Font.FredokaOne })
+		label(r, { Position = UDim2.fromOffset(22, 36), Size = UDim2.new(0.62, -22, 0, 22), Text = item.desc,
+			TextColor3 = Color3.fromRGB(200, 200, 215) })
+		if item.isPass and state.Passes[item.key] then
+			label(r, { Position = UDim2.new(0.64, 0, 0, 14), Size = UDim2.new(0.36, -12, 0, 38), Text = "✅ Gekauft",
+				TextColor3 = GREEN, TextXAlignment = Enum.TextXAlignment.Center, Font = Enum.Font.FredokaOne })
+		else
+			button(r, "R$ " .. item.price, Color3.fromRGB(40, 180, 80), UDim2.new(0.64, 0, 0, 13), UDim2.new(0.36, -12, 0, 40), function()
+				R.BuyRobux:FireServer(item.key)
+			end)
+		end
+	end
+end
+
+-- Menue-Knoepfe
+local function menuButton(icon, caption, color, key, order)
+	local b = new("TextButton", { Size = UDim2.fromOffset(78, 78), BackgroundColor3 = DARK, BackgroundTransparency = 0.1,
+		Text = "", LayoutOrder = order, AutoButtonColor = true }, menu)
+	corner(b, 18)
+	border(b, color, 3)
+	label(b, { Position = UDim2.fromOffset(0, 6), Size = UDim2.new(1, 0, 0, 42), Text = icon, TextXAlignment = Enum.TextXAlignment.Center })
+	local cap = label(b, { Position = UDim2.new(0, 2, 1, -26), Size = UDim2.new(1, -4, 0, 20), Text = caption,
+		TextColor3 = color, TextXAlignment = Enum.TextXAlignment.Center, Font = Enum.Font.FredokaOne })
+	textStroke(cap, 1.2)
+	b.Activated:Connect(function()
+		togglePanel(key)
+	end)
+end
+menuButton("🐾", "Pets [P]", Color3.fromRGB(255, 160, 220), "Pets", 1)
+menuButton("🔫", "Waffen [G]", Color3.fromRGB(255, 150, 80), "Weapons", 2)
+menuButton("🗺️", "Teleport [T]", BLUE, "Teleport", 3)
+menuButton("💎", "Shop [B]", Color3.fromRGB(120, 255, 150), "Shop", 4)
+
+UserInputService.InputBegan:Connect(function(input, processed)
+	if processed then
+		return
+	end
+	local map = { [Enum.KeyCode.P] = "Pets", [Enum.KeyCode.G] = "Weapons", [Enum.KeyCode.T] = "Teleport", [Enum.KeyCode.B] = "Shop" }
+	local key = map[input.KeyCode]
+	if key then
+		togglePanel(key)
+	end
+end)
+
+---------------------------------------------------------------------------
+-- Anzeige aktualisieren
+---------------------------------------------------------------------------
+local function updateGoal()
+	for i, a in ipairs(Config.Arenas) do
+		if not state.Unlocked[tostring(i)] then
+			goalLabel.Text = "🎯 Nächstes Ziel: Arena " .. i .. " (" .. a.name .. ") – " .. Config.Format(a.unlockCost) .. " Coins"
+			return
+		end
+	end
+	goalLabel.Text = "🏆 Alle Arenen freigeschaltet – lauf bis zum Pokal!"
+end
+
+local function updateTop()
+	coinsLabel.Text = Config.Format(state.Coins)
+	rangeLabel.Text = Config.Format(state.Range) .. " Reichweite"
+	incomeLabel.Text = "+" .. Config.Format(state.Income) .. "/s"
+	updateGoal()
+end
+
+local gatesFolder = workspace:WaitForChild("Map"):WaitForChild("Gates")
+local function updateGates()
+	for _, gate in ipairs(gatesFolder:GetChildren()) do
+		local i = gate:GetAttribute("Arena")
+		if i and state.Unlocked[tostring(i)] then
+			gate.CanCollide = false
+			gate.CanQuery = false
+			gate.Transparency = 1
+			for _, c in ipairs(gate:GetChildren()) do
+				if c:IsA("SurfaceGui") then
+					c.Enabled = false
+				elseif c:IsA("ProximityPrompt") then
+					c.Enabled = false
+				end
+			end
+		end
+	end
+end
+
+R.Snapshot.OnClientEvent:Connect(function(s)
+	for k, v in pairs(s) do
+		if k ~= "full" then
+			state[k] = v
+		end
+	end
+	updateTop()
+	if s.full then
+		updateGates()
+		refreshAll()
+	end
+end)
+
+R.Notify.OnClientEvent:Connect(function(text, color)
+	toast(text, color)
+	playSound(SND_NOTIFY, 0.35)
+end)
+
+---------------------------------------------------------------------------
+-- Effekte
+---------------------------------------------------------------------------
+local fxFolder = new("Folder", { Name = "ClientFX" }, workspace)
+
+local function drawShot(from, to, color, rainbow)
+	local dist = (to - from).Magnitude
+	if dist < 0.2 then
+		return
+	end
+	if rainbow then
+		color = Color3.fromHSV((os.clock() * 0.8) % 1, 0.8, 1)
+	end
+	local beam = new("Part", { Anchored = true, CanCollide = false, CanQuery = false, CanTouch = false, CastShadow = false,
+		Material = Enum.Material.Neon, Color = color, Size = Vector3.new(0.28, 0.28, dist),
+		CFrame = CFrame.lookAt(from, to) * CFrame.new(0, 0, -dist / 2) }, fxFolder)
+	TweenService:Create(beam, TweenInfo.new(0.18), { Transparency = 1, Size = Vector3.new(0.05, 0.05, dist) }):Play()
+	Debris:AddItem(beam, 0.25)
+	local hit = new("Part", { Anchored = true, CanCollide = false, CanQuery = false, CanTouch = false, CastShadow = false,
+		Material = Enum.Material.Neon, Color = color, Shape = Enum.PartType.Ball, Size = Vector3.new(1, 1, 1),
+		CFrame = CFrame.new(to) }, fxFolder)
+	TweenService:Create(hit, TweenInfo.new(0.22), { Transparency = 1, Size = Vector3.new(3, 3, 3) }):Play()
+	Debris:AddItem(hit, 0.3)
+end
+
+R.ShotFX.OnClientEvent:Connect(function(shooter, from, to, color)
+	if shooter ~= player then
+		drawShot(from, to, color)
+	end
+end)
+
+R.HitFX.OnClientEvent:Connect(function(pos, text, color)
+	local anchor = new("Part", { Anchored = true, CanCollide = false, CanQuery = false, Transparency = 1,
+		Size = Vector3.new(0.2, 0.2, 0.2), CFrame = CFrame.new(pos + Vector3.new(math.random() - 0.5, 1, math.random() - 0.5)) }, fxFolder)
+	local bb = new("BillboardGui", { Size = UDim2.fromOffset(140, 44), AlwaysOnTop = true, LightInfluence = 0 }, anchor)
+	local t = new("TextLabel", { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Text = text,
+		TextColor3 = color or WHITE, TextScaled = true, Font = Enum.Font.FredokaOne }, bb)
+	textStroke(t, 2)
+	TweenService:Create(anchor, TweenInfo.new(0.8, Enum.EasingStyle.Quad, Enum.EasingDirection.Out),
+		{ CFrame = anchor.CFrame + Vector3.new(0, 4, 0) }):Play()
+	TweenService:Create(t, TweenInfo.new(0.8, Enum.EasingStyle.Quad, Enum.EasingDirection.In), { TextTransparency = 1 }):Play()
+	Debris:AddItem(anchor, 0.9)
+end)
+
+---------------------------------------------------------------------------
+-- Schiessen
+---------------------------------------------------------------------------
+local mouse = player:GetMouse()
+local lastShot = 0
+local holding = false
+local hooked = setmetatable({}, { __mode = "k" })
+
+local function weaponOf(tool)
+	return tool and Config.WeaponByName[tool:GetAttribute("Weapon") or ""]
+end
+
+local function currentTool()
+	local char = player.Character
+	local tool = char and char:FindFirstChildOfClass("Tool")
+	if weaponOf(tool) then
+		return tool
+	end
+	return nil
+end
+
+local function rangeOf(w)
+	return state.Range + (w and w.rangeBonus or 0)
+end
+
+local function shoot(tool)
+	local w = weaponOf(tool)
+	local char = player.Character
+	local head = char and char:FindFirstChild("Head")
+	if not w or not head then
+		return
+	end
+	local cooldown = w.cooldown * (state.Passes.TurboFire and 0.66 or 1)
+	local now = os.clock()
+	if now - lastShot < cooldown then
+		return
+	end
+	lastShot = now
+	local target = mouse.Hit.Position
+	R.Shoot:FireServer(target)
+
+	local origin = head.Position
+	local dir = target - origin
+	if dir.Magnitude < 0.5 then
+		return
+	end
+	local params = RaycastParams.new()
+	params.FilterType = Enum.RaycastFilterType.Exclude
+	params.FilterDescendantsInstances = { char, fxFolder }
+	local range = rangeOf(w)
+	local res = workspace:Raycast(origin, dir.Unit * range, params)
+	local endPos = res and res.Position or (origin + dir.Unit * range)
+	local tip = tool:FindFirstChild("Tip")
+	drawShot(tip and tip.Position or origin, endPos, w.color, w.rainbow)
+end
+
+local function hookTool(tool)
+	if not tool:IsA("Tool") or hooked[tool] or not tool:GetAttribute("Weapon") then
+		return
+	end
+	hooked[tool] = true
+	tool.Activated:Connect(function()
+		holding = true
+		shoot(tool)
+	end)
+	tool.Deactivated:Connect(function()
+		holding = false
+	end)
+	tool.Unequipped:Connect(function()
+		holding = false
+	end)
+end
+
+local function watchContainer(container)
+	for _, c in ipairs(container:GetChildren()) do
+		hookTool(c)
+	end
+	container.ChildAdded:Connect(hookTool)
+end
+
+player.CharacterAdded:Connect(function(char)
+	watchContainer(char)
+	watchContainer(player:WaitForChild("Backpack"))
+	-- Waffe automatisch in die Hand nehmen
+	task.delay(1, function()
+		local hum = char:FindFirstChildOfClass("Humanoid")
+		local bp = player:FindFirstChildOfClass("Backpack")
+		if hum and bp and not char:FindFirstChildOfClass("Tool") then
+			for _, t in ipairs(bp:GetChildren()) do
+				if t:IsA("Tool") and t:GetAttribute("Weapon") then
+					hum:EquipTool(t)
+					break
+				end
+			end
+		end
+	end)
+end)
+if player.Character then
+	watchContainer(player.Character)
+	watchContainer(player:WaitForChild("Backpack"))
+end
+
+---------------------------------------------------------------------------
+-- Zielanzeige + Reichweiten-Ring
+---------------------------------------------------------------------------
+local highlight = new("Highlight", { FillTransparency = 0.75, OutlineTransparency = 0, Enabled = false,
+	DepthMode = Enum.HighlightDepthMode.Occluded }, fxFolder)
+local ring = new("CylinderHandleAdornment", { Height = 0.25, Transparency = 0.35, Color3 = BLUE, Visible = false,
+	AlwaysOnTop = false, ZIndex = 0, CFrame = CFrame.new(0, -2.8, 0) * CFrame.Angles(math.rad(90), 0, 0) },
+	player:WaitForChild("PlayerGui"))
+-- eigenes ScreenGui ohne UIScale, damit der Text genau am Mauszeiger klebt
+local aimGui = new("ScreenGui", { Name = "AimHUD", ResetOnSpawn = false }, player:WaitForChild("PlayerGui"))
+local hint = label(aimGui, { Size = UDim2.fromOffset(260, 26), Text = "", TextColor3 = RED, Font = Enum.Font.FredokaOne })
+textStroke(hint, 1.8)
+
+RunService.RenderStepped:Connect(function(dt)
+	-- Rotierende Deko (Waffen im Laden, Pets auf der Base)
+	for _, obj in ipairs(CollectionService:GetTagged("Spin")) do
+		if obj:IsDescendantOf(workspace) then
+			obj:PivotTo(obj:GetPivot() * CFrame.Angles(0, (obj:GetAttribute("SpinSpeed") or 1) * dt, 0))
+		end
+	end
+
+	local tool = currentTool()
+	local w = weaponOf(tool)
+	local char = player.Character
+	local hrp = char and char:FindFirstChild("HumanoidRootPart")
+	local head = char and char:FindFirstChild("Head")
+	if not w or not hrp or not head then
+		ring.Visible = false
+		highlight.Enabled = false
+		hint.Text = ""
+		holding = false
+		return
+	end
+
+	if holding then
+		shoot(tool)
+	end
+
+	local range = rangeOf(w)
+	ring.Adornee = hrp
+	ring.Radius = range
+	ring.InnerRadius = math.max(0, range - 0.6)
+	ring.Color3 = w.color
+	ring.Visible = true
+
+	local target = mouse.Target
+	local model = target and target:FindFirstAncestorOfClass("Model")
+	if model and model:GetAttribute("WildPet") then
+		local d = (mouse.Hit.Position - head.Position).Magnitude
+		local unlocked = state.Unlocked[tostring(model:GetAttribute("Arena"))]
+		local ok = unlocked and d <= range
+		highlight.Adornee = model
+		highlight.OutlineColor = ok and GREEN or RED
+		highlight.FillColor = ok and GREEN or RED
+		highlight.Enabled = true
+		if not unlocked then
+			hint.Text = "🔒 Arena gesperrt"
+		elseif not ok then
+			hint.Text = "Zu weit weg! " .. math.floor(d) .. " / " .. math.floor(range)
+		else
+			hint.Text = ""
+		end
+		hint.Position = UDim2.fromOffset(mouse.X + 20, mouse.Y - 10)
+	else
+		highlight.Enabled = false
+		hint.Text = ""
+	end
+end)
+
+---------------------------------------------------------------------------
+updateTop()
+R.Ready:FireServer()
+]]></ProtectedString>
+        </Properties>
+      </Item>
+    </Item>
+  </Item>
+</roblox>
