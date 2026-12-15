@@ -1,0 +1,11 @@
+{
+  "name": "ShootForPets",
+  "tree": {
+    "$className": "DataModel",
+    "ReplicatedStorage": { "$path": "src/ReplicatedStorage" },
+    "ServerScriptService": { "$path": "src/ServerScriptService" },
+    "StarterPlayer": { "StarterPlayerScripts": { "$path": "src/StarterPlayerScripts" } },
+    "Workspace": { "$properties": { "StreamingEnabled": false } },
+    "Lighting": { "$properties": { "Technology": "Future", "GlobalShadows": true } }
+  }
+}
