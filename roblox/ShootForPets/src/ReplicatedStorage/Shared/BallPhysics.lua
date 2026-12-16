@@ -22,15 +22,15 @@ BallPhysics.MaxTime = 45
 	Gibt zurueck: samples {{t, s, y}}, Gesamtstrecke, bounceTimes, landTime
 	s = horizontale Strecke, y = Hoehe des Ballmittelpunkts
 ]]
-function BallPhysics.Simulate(speed, record)
+function BallPhysics.Simulate(speed, record, startHeight)
 	local g = BallPhysics.Gravity
 	local r = BallPhysics.Radius
 	local dt = BallPhysics.Dt
 	local vh = speed * math.cos(BallPhysics.Angle)
 	local vy = speed * math.sin(BallPhysics.Angle)
-	local s, y, t = 0, r, 0
+	local s, y, t = 0, r + (startHeight or 0), 0
 	local rolling = false
-	local samples = record and { { 0, 0, r } } or nil
+	local samples = record and { { 0, 0, y } } or nil
 	local bounces = record and {} or nil
 	local landTime = nil
 	local step = 0
@@ -76,11 +76,11 @@ function BallPhysics.Simulate(speed, record)
 end
 
 -- Sucht die Startgeschwindigkeit, mit der der Ball genau "distance" weit kommt
-function BallPhysics.SpeedForDistance(distance)
+function BallPhysics.SpeedForDistance(distance, startHeight)
 	local lo, hi = 1, 4000
 	for _ = 1, 40 do
 		local mid = (lo + hi) / 2
-		local _, s = BallPhysics.Simulate(mid, false)
+		local _, s = BallPhysics.Simulate(mid, false, startHeight)
 		if s < distance then
 			lo = mid
 		else
@@ -91,9 +91,9 @@ function BallPhysics.SpeedForDistance(distance)
 end
 
 -- Komplette Flugbahn fuer eine Zieldistanz
-function BallPhysics.Plan(distance)
-	local speed = BallPhysics.SpeedForDistance(distance)
-	local samples, total, bounces, landTime = BallPhysics.Simulate(speed, true)
+function BallPhysics.Plan(distance, startHeight)
+	local speed = BallPhysics.SpeedForDistance(distance, startHeight)
+	local samples, total, bounces, landTime = BallPhysics.Simulate(speed, true, startHeight)
 	return {
 		speed = speed,
 		samples = samples,

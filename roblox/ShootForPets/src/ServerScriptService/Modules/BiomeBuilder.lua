@@ -21,9 +21,9 @@ local L = Config.Layout
 local HALF = L.WorldWidth / 2
 local LANES = { -45, 0, 45 }
 local CORRIDOR_W = 60
-local TIERS = { { 18, 14 }, { 18, 24 }, { 18, 34 } } -- Huegelstufen neben den Welten
+local TIERS = { { 18, 14 }, { 18, 22 }, { 18, 30 } } -- Huegelstufen neben den Welten
 local TERRACE_W = 54
-local TOP_Y = 35.4
+local TOP_Y = 31.4
 
 local function corridor(parent, zStart, length, accent)
 	local cz = zStart - length / 2
@@ -252,11 +252,22 @@ function BiomeBuilder.Build(root, map)
 	for k, world in ipairs(Config.Worlds) do
 		local ok, result = pcall(buildWorld, root, k, world)
 		if ok then
+			-- ganze Welt in die Schlucht absenken
+			local offset = V(0, L.WorldY, 0)
+			for _, d in ipairs(result.folder:GetDescendants()) do
+				if d:IsA("BasePart") then
+					d.CFrame = d.CFrame + offset
+				end
+			end
+			if result.gate then
+				result.gate.CFrame = result.gate.CFrame + offset
+			end
+			result.floorY = L.WorldY
 			map.Worlds[k] = result
 		else
 			warn("[ShootForPets] Welt " .. k .. " konnte nicht gebaut werden: " .. tostring(result))
 		end
-		map.Locations["World" .. k] = CFrame.new(0, 4, Config.WorldFrontZ(k) - 10)
+		map.Locations["World" .. k] = CFrame.new(0, 4 + L.WorldY, Config.WorldFrontZ(k) - 10)
 		if k % 2 == 0 then
 			task.wait() -- Server kurz atmen lassen
 		end

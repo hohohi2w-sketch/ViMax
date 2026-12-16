@@ -24,8 +24,8 @@ print("Client hat Daten: Kraft", State.data.Power, "Plaetze", State.data.Slots)
 
 -- SCHIESSEN: zum Abschusspunkt 1, Prompt ausloesen, perfekt treffen
 local map = workspace:FindFirstChild("Map")
-local tee = map.Hub.Stadium:FindFirstChild("Tee1")
-char.PrimaryPart.CFrame = CFrame.new(tee.CFrame.Position + Vector3.new(0, 3, 4))
+local function goToLine() char.PrimaryPart.CFrame = CFrame.new(20, 3, Config.Layout.TeeZ + 3) end
+goToLine()
 local chargeT0
 Remotes.ChargeStarted.OnClientEvent:Connect(function(t0, period) chargeT0 = { t0, period } end)
 local shot
@@ -34,7 +34,7 @@ local caught
 Remotes.BallCaught.OnClientEvent:Connect(function(id, uid, name, animalId, variant) caught = { animalId, variant } end)
 local function shoot(perfect)
 	chargeT0, shot, caught = nil, nil, nil
-	tee:FindFirstChildOfClass("ProximityPrompt").Triggered:Fire(P)
+	Remotes.RequestCharge:FireServer()
 	STEP(0.1)
 	assert(chargeT0, "Kraftleiste startete nicht")
 	local hit = chargeT0[1] + chargeT0[2] * (perfect and 0.25 or 0.1)
@@ -93,7 +93,7 @@ print("Menues geoeffnet")
 
 -- Schuss in Welt 2 mit mehr Kraft
 prof.Power = 200
-char.PrimaryPart.CFrame = CFrame.new(tee.CFrame.Position + Vector3.new(0, 3, 4))
+goToLine()
 secs = shoot(true)
 print("Schuss Welt-2-Test:", shot[1], "Welt", shot[3], "->", caught and caught[1] or "NICHTS", secs .. "s")
 
@@ -107,4 +107,8 @@ print("Event danach:", "'" .. tostring(workspace:GetAttribute("Event")) .. "'")
 MOCK.Players.PlayerRemoving:Fire(P)
 STEP(1)
 print("Gespeichert:", MOCK.store["p_4242"] ~= nil)
+-- Abseits der Linie darf nicht geschossen werden
+local started = false
+Remotes.ChargeStarted.OnClientEvent:Connect(function() started = true end)
+char.PrimaryPart.CFrame = CFrame.new(0, 3, 40)
 print("FEHLER GESAMT:", #MOCK.errors)

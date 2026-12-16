@@ -138,7 +138,7 @@ local function createAnimal(w, def, startPos, route, opts)
 		speed = (opts.speed or 8) * (0.85 + rng:NextNumber() * 0.3),
 		yaw = rng:NextNumber() * math.pi * 2, phase = rng:NextNumber() * 10,
 		born = os.clock(), life = opts.life or rng:NextNumber(40, 70),
-		groundY = AnimalModels.GroundOffset(def), world = w,
+		groundY = (w.floorY or 0) + AnimalModels.GroundOffset(def), world = w,
 		summoned = opts.summoned, exitTunnel = opts.exitTunnel, poofOut = opts.poofOut,
 	}
 	model:PivotTo(CFrame.new(startPos.X, st.groundY, startPos.Z) * CFrame.Angles(0, st.yaw, 0))

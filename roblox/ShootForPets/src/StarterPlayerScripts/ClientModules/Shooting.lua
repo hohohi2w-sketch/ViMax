@@ -98,6 +98,31 @@ function Shooting.Init(UI, State)
 		end
 	end)
 
+	-- Grosser "Schiessen"-Knopf, sobald man auf der Schusslinie steht
+	local shootBtn = UI.button(UI.gui, "⚽ SCHIESSEN  [E]", Color3.fromRGB(255, 140, 40), UDim2.new(0.5, -150, 1, -110), UDim2.fromOffset(300, 74), function()
+		R.RequestCharge:FireServer()
+	end)
+	shootBtn.Visible = false
+	shootBtn.ZIndex = 29
+	local myBallActive = false
+	local function onLine()
+		local char = player.Character
+		local hrp = char and char:FindFirstChild("HumanoidRootPart")
+		if not hrp then
+			return false
+		end
+		local p = hrp.Position
+		return math.abs(p.Z - Config.Layout.TeeZ) < 10 and math.abs(p.X) < 150 and math.abs(p.Y) < 8
+	end
+	RunService.Heartbeat:Connect(function()
+		shootBtn.Visible = onLine() and not charge and not bar.Visible and not myBallActive and not State.data.Training
+	end)
+	UserInputService.InputBegan:Connect(function(input, processed)
+		if not processed and input.KeyCode == Enum.KeyCode.E and shootBtn.Visible then
+			R.RequestCharge:FireServer()
+		end
+	end)
+
 	R.ChargeStarted.OnClientEvent:Connect(function(t0, period)
 		charge = { t0 = t0, period = period }
 		bar.Visible = true
@@ -214,6 +239,7 @@ function Shooting.Init(UI, State)
 			end
 		end
 		if info.owner == player.UserId then
+			myBallActive = true
 			following = b
 			camBtn.Visible = true
 			distLabel.Visible = true
@@ -224,6 +250,9 @@ function Shooting.Init(UI, State)
 	local function removeBall(id)
 		local b = balls[id]
 		if b then
+			if b.owner == player.UserId then
+				myBallActive = false
+			end
 			balls[id] = nil
 			b.model:Destroy()
 			if following == b then

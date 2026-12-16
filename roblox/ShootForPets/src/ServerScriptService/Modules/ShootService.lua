@@ -75,7 +75,23 @@ end
 ---------------------------------------------------------------------------
 -- Ablauf
 ---------------------------------------------------------------------------
-local function startCharge(player, tee)
+-- Steht der Spieler auf der Schusslinie? Gibt die Abschussposition zurueck.
+local function linePosition(player)
+	local line = Map.ShootLine
+	local char = player.Character
+	local hrp = char and char:FindFirstChild("HumanoidRootPart")
+	if not line or not hrp then
+		return nil
+	end
+	local p = hrp.Position
+	if math.abs(p.Z - line.z) > line.depth + 4 or p.X < line.minX - 4 or p.X > line.maxX + 4 or math.abs(p.Y) > 8 then
+		return nil
+	end
+	return Vector3.new(math.clamp(p.X, line.minX, line.maxX), 0, line.z)
+end
+ShootService.LinePosition = linePosition
+
+local function startCharge(player)
 	local prof, rt = Data.Get(player), Data.Runtime(player)
 	if not prof or not rt then
 		return
@@ -91,8 +107,13 @@ local function startCharge(player, tee)
 	if os.clock() - rt.LastShot < S.Cooldown then
 		return
 	end
-	rt.Charge = { t0 = now(), tee = tee.index }
-	Remotes.ChargeStarted:FireClient(player, rt.Charge.t0, S.BarPeriod, tee.index)
+	local pos = linePosition(player)
+	if not pos then
+		Data.Notify(player, "Stell dich auf die orange Schusslinie!", Color3.fromRGB(255, 170, 80), "line")
+		return
+	end
+	rt.Charge = { t0 = now(), pos = pos }
+	Remotes.ChargeStarted:FireClient(player, rt.Charge.t0, S.BarPeriod)
 end
 
 local function kick(player, clientTime)
@@ -102,10 +123,9 @@ local function kick(player, clientTime)
 	end
 	local charge = rt.Charge
 	rt.Charge = nil
-	local tee = Map.Tees[charge.tee]
 	local char = player.Character
 	local hrp = char and char:FindFirstChild("HumanoidRootPart")
-	if not tee or not hrp or (hrp.Position - tee.pos).Magnitude > 25 then
+	if not hrp or (Vector3.new(hrp.Position.X, 0, hrp.Position.Z) - charge.pos).Magnitude > 25 then
 		Data.Notify(player, "Du bist zu weit vom Abschusspunkt entfernt.", Color3.fromRGB(255, 140, 120))
 		return
 	end
@@ -122,10 +142,12 @@ local function kick(player, clientTime)
 		return rng:NextNumber()
 	end)
 
-	local start = tee.pos + Vector3.new(0, R, 0)
-	local target = Vector3.new(rng:NextNumber(-50, 50), R, Config.Layout.TeeZ - distance)
+	-- Ballmitte startet auf der Linie (Hubhoehe), die Bahn endet auf dem Boden der Schlucht
+	local worldY = Config.Layout.WorldY
+	local start = Vector3.new(charge.pos.X, worldY + R, charge.pos.Z)
+	local target = Vector3.new(rng:NextNumber(-50, 50), worldY + R, Config.Layout.TeeZ - distance)
 	local horizontal = Vector3.new(target.X - start.X, 0, target.Z - start.Z)
-	local plan = BallPhysics.Plan(horizontal.Magnitude)
+	local plan = BallPhysics.Plan(horizontal.Magnitude, -worldY)
 
 	nextId = nextId + 1
 	local b = {
@@ -200,11 +222,7 @@ end
 function ShootService.Init(map, data, remotes, animals, base)
 	Map, Data, Remotes, Animals, Base = map, data, remotes, animals, base
 
-	for _, tee in ipairs(Map.Tees) do
-		tee.prompt.Triggered:Connect(function(player)
-			startCharge(player, tee)
-		end)
-	end
+	Remotes.RequestCharge.OnServerEvent:Connect(startCharge)
 	Remotes.Kick.OnServerEvent:Connect(kick)
 	Remotes.CancelCharge.OnServerEvent:Connect(function(player)
 		local rt = Data.Runtime(player)

@@ -18,7 +18,7 @@ Wenn etwas schiefgeht, erscheint **im Spiel oben links ein roter Fehlerkasten**.
 
 | Was | Wie |
 |---|---|
-| Schießen | Zur **Schusslinie** gehen → an einem Abschusspunkt **E** drücken → im richtigen Moment klicken/tippen/Leertaste |
+| Schießen | Auf die lange **orange Schusslinie** stellen → **⚽ SCHIESSEN** (oder E) → im richtigen Moment klicken/tippen/Leertaste |
 | Kraftleiste | 🔴 Rot = schwach · 🟢 Grün = gut · 🌈 Regenbogen (ganz schmal) = PERFEKT + Glücksbonus |
 | Fangen | Der Ball fliegt, hüpft, rollt und bleibt in einer Welt liegen. Das **erste Tier, das ihn berührt**, gehört dir. |
 | Training | An deiner **Trainingsmaschine** E drücken → jede Sekunde mehr ⚡ Schusskraft, Klicken = Extra-Kraft. **F** = Maschine verbessern |
@@ -27,6 +27,7 @@ Wenn etwas schiefgeht, erscheint **im Spiel oben links ein roter Fehlerkasten**.
 
 ## Inhalt
 
+- **Kompakter Startbereich**: 6 Gehege nebeneinander, eine lange Schusslinie an der Kante, dahinter liegt die Strecke in einer Schlucht.
 - **10 Welten**, eine hinter der anderen: Wiese, Dschungel, Wüste, Eis, Vulkan, Unterwasser, Süßigkeiten, Weltraum, Kristall und das **Himmelsreich der Ewigkeit**. Jede Welt hat eigene Deko, ein eigenes Wahrzeichen, Tunnel, Wege, Partikel und eigene Licht- und Farbstimmung.
 - **84 Tiere** (81 + 3 Vollmond-Tiere) in **8 Seltenheiten**: Gewöhnlich, Selten, Episch, Legendär, Mythisch, Geheimnisvoll, Ultra und Ewigkeit.
 - **5 Varianten**: Normal, Silber (≈1/3), Gold (≈1/5), Diamant (sehr selten) und Regenbogen (extrem selten), jede mit eigenen Effekten.

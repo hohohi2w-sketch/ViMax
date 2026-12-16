@@ -33,6 +33,7 @@ Config.Layout = {
 	WorldGap = 40, -- Tor-Korridor zwischen zwei Welten
 	WorldWidth = 170,
 	BallRadius = 2,
+	WorldY = -14, -- Die Strecke liegt in einer Schlucht unter dem Startbereich
 }
 
 function Config.WorldFrontZ(k)

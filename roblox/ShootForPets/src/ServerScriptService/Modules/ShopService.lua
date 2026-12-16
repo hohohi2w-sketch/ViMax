@@ -243,6 +243,11 @@ end
 function ShopService.Init(map, data, remotes, base, training)
 	Map, Data, Remotes, Base, Training = map, data, remotes, base, training
 
+	if Map.UpgradeStallPrompt then
+		Map.UpgradeStallPrompt.Triggered:Connect(function(player)
+			Remotes.OpenMenu:FireClient(player, "Upgrades")
+		end)
+	end
 	for _, pr in ipairs(Map.ShopPrompts) do
 		pr.Triggered:Connect(function(player)
 			Remotes.OpenMenu:FireClient(player, "Shop")

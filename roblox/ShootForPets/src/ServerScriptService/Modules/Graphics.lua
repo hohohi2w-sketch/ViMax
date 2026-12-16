@@ -82,7 +82,7 @@ function Graphics.Apply()
 	local minZ = -3700
 	while z > minZ do
 		local len = math.min(512, z - minZ)
-		terrain:FillBlock(CFrame.new(0, -30, z - len / 2), Vector3.new(1000, 16, len), Enum.Material.Water)
+		terrain:FillBlock(CFrame.new(0, -58, z - len / 2), Vector3.new(1000, 16, len), Enum.Material.Water)
 		z = z - len
 	end
 end

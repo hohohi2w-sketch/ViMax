@@ -24,6 +24,7 @@ for _, name in ipairs({
 	-- Server -> Client
 	"Data", "Notify", "OpenMenu", "ChargeStarted", "ShotResult", "BallLaunched", "BallCaught",
 	"BallEnded", "MachineHit", "TrainingState", "FX", "DevError",
+	"RequestCharge",
 	-- Client -> Server
 	"Ready", "Kick", "CancelCharge", "Equip", "Unequip", "EquipBest", "Sell", "BuyBall",
 	"BuyUpgrade", "UnlockWorld", "Teleport", "TrainToggle", "Punch", "BuyRobux",
@@ -221,7 +222,7 @@ task.spawn(function()
 		for _, player in ipairs(Players:GetPlayers()) do
 			local char = player.Character
 			local hrp = char and char:FindFirstChild("HumanoidRootPart")
-			if hrp and hrp.Position.Y < -12 then
+			if hrp and hrp.Position.Y < Config.Layout.WorldY - 22 then
 				local plot = BaseService.PlotOf(player)
 				char:PivotTo(plot and plot.spawn or Map.Locations.Spawn)
 			end
