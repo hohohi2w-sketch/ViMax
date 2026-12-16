@@ -796,6 +796,17 @@ Config.MaxPlayers = 6
 Config.StartMoney = 0
 Config.StartPower = 10
 Config.StudioFreePurchases = true -- im Studio: Robux-Artikel mit ID 0 gratis testen
+Config.Christmas = true -- Weihnachtsdeko an/aus
+
+-- Bunter Spielzeug-Look (Karo-Boden mit Noppen, Erdwaende)
+Config.Style = {
+	GrassA = Color3.fromRGB(75, 200, 45),
+	GrassB = Color3.fromRGB(105, 225, 60),
+	TerraceA = Color3.fromRGB(95, 210, 55),
+	TerraceB = Color3.fromRGB(60, 175, 45),
+	Dirt = Color3.fromRGB(115, 75, 50),
+	Path = Color3.fromRGB(255, 205, 70),
+}
 
 ---------------------------------------------------------------------------
 -- Layout der Strecke (alle Welten liegen hintereinander Richtung -Z)
@@ -861,9 +872,9 @@ local rgb = Color3.fromRGB
 Config.Worlds = {
 	{
 		id = "Wiese", name = "Grüne Wiesenwelt", emoji = "🌼", unlockCost = 0, powerReq = 0,
-		floor = rgb(95, 175, 75), floorMat = M.Grass, path = rgb(205, 185, 140), pathMat = M.Ground,
-		wall = rgb(120, 150, 90), wallMat = M.Slate, accent = rgb(140, 255, 120), deco = "meadow",
-		ambience = { atmo = rgb(205, 225, 245), decay = rgb(120, 150, 190), density = 0.26, haze = 1.2, tint = rgb(255, 252, 240), sat = 0.2 },
+		floor = rgb(75, 200, 45), floorMat = M.Plastic, path = rgb(255, 205, 70), pathMat = M.Plastic,
+		wall = rgb(115, 75, 50), wallMat = M.Plastic, accent = rgb(140, 255, 120), deco = "meadow",
+		ambience = { atmo = rgb(210, 232, 255), decay = rgb(140, 175, 220), density = 0.16, haze = 0.4, tint = rgb(255, 255, 250), sat = 0.32 },
 		particles = { color = rgb(255, 240, 150), rate = 4, speed = 1, rise = 1 },
 		animals = {
 			{ id = "hund", name = "Hündchen", rarity = "Common", kind = "quad", size = 2.6, color = rgb(176, 122, 72), color2 = rgb(245, 225, 195), ears = "round", extras = { tail = true } },
@@ -2504,6 +2515,9 @@ local L = Config.Layout
 local HALF = L.WorldWidth / 2
 local LANES = { -45, 0, 45 }
 local CORRIDOR_W = 60
+local TIERS = { { 18, 14 }, { 18, 24 }, { 18, 34 } } -- Huegelstufen neben den Welten
+local TERRACE_W = 54
+local TOP_Y = 35.4
 
 local function corridor(parent, zStart, length, accent)
 	local cz = zStart - length / 2
@@ -2549,6 +2563,12 @@ local function buildWorld(root, k, world)
 	local zBack = zFront - L.WorldLength
 	local cz = (zFront + zBack) / 2
 	local accent = world.accent
+	local grassA = world.floor:Lerp(rgb(255, 255, 255), 0.08)
+	local grassB = world.floor:Lerp(rgb(0, 0, 0), 0.12)
+	local dirt = world.wall:Lerp(rgb(0, 0, 0), 0.25)
+	if world.deco == "meadow" then
+		grassA, grassB, dirt = Config.Style.TerraceA, Config.Style.TerraceB, Config.Style.Dirt
+	end
 
 	f:SetAttribute("WorldIndex", k)
 	f:SetAttribute("ZFront", zFront)
@@ -2569,7 +2589,7 @@ local function buildWorld(root, k, world)
 	end
 
 	-- Boden + Unterbau
-	part(f, V(L.WorldWidth, 4, L.WorldLength), CFrame.new(0, -2, cz), world.floor, world.floorMat, { Name = "Floor" })
+	Kit.checker(f, 0, cz, L.WorldWidth, L.WorldLength, 16, world.floor, world.floor:Lerp(rgb(255, 255, 255), 0.16), 0, "Floor")
 	part(f, V(L.WorldWidth + 6, 14, L.WorldLength + 4), CFrame.new(0, -11, cz), world.wall:Lerp(rgb(0, 0, 0), 0.3), M.Rock)
 
 	-- Wege: 3 Laengswege + Querwege zu den Tunneln
@@ -2582,7 +2602,7 @@ local function buildWorld(root, k, world)
 	end
 
 	-- Seitenwaende mit Tunneln
-	local wallH = 9
+	local wallH = 14
 	local tunnels = {}
 	for _, side in ipairs({ -1, 1 }) do
 		local x = side * (HALF + 1)
@@ -2590,10 +2610,15 @@ local function buildWorld(root, k, world)
 		for _, seg in ipairs(segments) do
 			local len = seg[1] - seg[2]
 			local mz = (seg[1] + seg[2]) / 2
-			part(f, V(2, wallH, len), CFrame.new(x, wallH / 2, mz), world.wall, world.wallMat)
-			part(f, V(2.2, 0.5, len), CFrame.new(x, wallH + 0.25, mz), accent, M.Neon)
+			part(f, V(2, wallH, len), CFrame.new(x, wallH / 2, mz), dirt, M.Plastic)
 		end
 		Kit.barrier(f, V(2, 80, L.WorldLength), CFrame.new(x, 40 + wallH, cz))
+		-- abgestufte Huegel neben der Strecke
+		local frame = CFrame.new(side * (HALF + 2), 0, cz + L.WorldGap / 2) * (side < 0 and CFrame.Angles(0, math.pi, 0) or CFrame.new())
+		local tops = Decor.terraces(f, frame, L.WorldLength + L.WorldGap, TIERS, grassA, grassB, dirt, Random.new(k * 31 + side))
+		if Config.Christmas then
+			Decor.xmasOnTops(f, tops, Random.new(k * 7 + side), 72, world.deco == "meadow" or world.deco == "ice", false)
+		end
 		for _, z in ipairs(tunnelZ) do
 			table.insert(tunnels, tunnel(f, side, z, world.wall, world.wallMat))
 			Kit.barrier(f, V(2, wallH, 13), CFrame.new(x, wallH / 2, z))
@@ -2663,7 +2688,7 @@ local function buildWorld(root, k, world)
 
 	-- Wahrzeichen (seitlich, ausserhalb der Laufwege)
 	local side = (k % 2 == 0) and 1 or -1
-	local landmarkX = side * (HALF + 60)
+	local landmarkX = side * (HALF + 2 + TERRACE_W + 55)
 	if world.deco == "eternity" then
 		-- Endwelt: Portal am Ende der Strecke + schwebende Inseln
 		Decor.landmark(f, world.deco, V(0, 0, zBack - 50), accent)
@@ -2699,9 +2724,9 @@ local function buildWorld(root, k, world)
 			Kit.tag(curtain, "Aurora", { Hue = i / 10 })
 		end
 	else
-		Decor.landmark(f, world.deco, V(landmarkX, 0, cz), accent)
-		part(f, V(110, 4, 140), CFrame.new(landmarkX, -2, cz), world.floor, world.floorMat)
-		part(f, V(116, 14, 146), CFrame.new(landmarkX, -11, cz), world.wall:Lerp(rgb(0, 0, 0), 0.3), M.Rock)
+		Decor.landmark(f, world.deco, V(landmarkX, TOP_Y, cz), accent)
+		Kit.grass(f, V(110, 1.4, 140), CFrame.new(landmarkX, TOP_Y - 0.7, cz), grassA)
+		part(f, V(110, TOP_Y + 12, 140), CFrame.new(landmarkX, (TOP_Y - 1.4 - 12) / 2, cz), dirt, M.Plastic)
 	end
 
 	ambientParticles(f, world, zFront)
@@ -2798,6 +2823,34 @@ function Kit.wedge(parent, size, cf, color, material)
 	w.Material = material or M.SmoothPlastic
 	w.Parent = parent
 	return w
+end
+
+-- Karo-Boden mit Noppen (Lego-Look): Grundplatte in Farbe A + Kacheln in Farbe B
+function Kit.checker(parent, cx, cz, sizeX, sizeZ, tile, colorA, colorB, topY, name)
+	topY = topY or 0
+	local base = Kit.part(parent, Vector3.new(sizeX, 4, sizeZ), CFrame.new(cx, topY - 2, cz), colorA, M.Plastic, { Name = name or "Floor" })
+	base.TopSurface = Enum.SurfaceType.Studs
+	local nx = math.floor(sizeX / tile)
+	local nz = math.floor(sizeZ / tile)
+	local x0 = cx - sizeX / 2 + tile / 2
+	local z0 = cz - sizeZ / 2 + tile / 2
+	for ix = 0, nx - 1 do
+		for iz = 0, nz - 1 do
+			if (ix + iz) % 2 == 1 then
+				local t = Kit.part(parent, Vector3.new(tile, 0.2, tile), CFrame.new(x0 + ix * tile, topY + 0.02, z0 + iz * tile), colorB, M.Plastic,
+					{ CanCollide = false, CanQuery = false, CanTouch = false, CastShadow = false, Name = "Tile" })
+				t.TopSurface = Enum.SurfaceType.Studs
+			end
+		end
+	end
+	return base
+end
+
+-- Gras-Platte mit Noppen
+function Kit.grass(parent, size, cf, color)
+	local p = Kit.part(parent, size, cf, color, M.Plastic)
+	p.TopSurface = Enum.SurfaceType.Studs
+	return p
 end
 
 function Kit.folder(name, parent)
@@ -3456,6 +3509,116 @@ function Decor.pillar(p, pos, s, color, accent)
 	Kit.tag(orb, "Bob", { BobHeight = 1, BobSpeed = 1 })
 end
 
+---------------------------------------------------------------------------
+-- Weihnachten
+---------------------------------------------------------------------------
+local XMAS_LIGHTS = { rgb(255, 60, 60), rgb(255, 220, 60), rgb(60, 160, 255), rgb(255, 120, 230), rgb(90, 255, 120), rgb(255, 150, 40) }
+
+-- Tannenbaum aus Stufen mit Lichterkette und leuchtendem Stern
+function Decor.xmasTree(p, pos, s, rng)
+	cyl(p, 3 * s, 2 * s, pos + V(0, 1.5 * s, 0), rgb(120, 75, 40), M.Wood)
+	local layers = 5
+	for i = 0, layers - 1 do
+		local d = (16 - i * 3) * s
+		local y = (3 + i * 3) * s
+		local layer = cyl(p, 2.6 * s, d, pos + V(0, y + 1.3 * s, 0), rgb(30, 150, 80):Lerp(rgb(60, 190, 100), i * 0.15), M.Plastic)
+		layer.TopSurface = Enum.SurfaceType.Studs
+		-- Schneerand
+		cyl(p, 0.5 * s, d * 0.98, pos + V(0, y + 2.75 * s, 0), rgb(245, 250, 255), M.Snow)
+		local count = math.max(3, 6 - i)
+		for j = 0, count - 1 do
+			local a = j / count * math.pi * 2 + i
+			ball(p, 0.9 * s, pos + V(math.cos(a) * d / 2, y + 0.4 * s, math.sin(a) * d / 2), XMAS_LIGHTS[(j + i) % #XMAS_LIGHTS + 1], M.Neon,
+				{ CanCollide = false, CastShadow = false })
+		end
+	end
+	local star = part(p, V(2.4, 2.4, 0.6) * s, CFrame.new(pos + V(0, (4 + layers * 3) * s, 0)) * CFrame.Angles(0, 0, math.rad(45)), rgb(255, 225, 60), M.Neon, { CanCollide = false })
+	part(p, V(2.4, 2.4, 0.6) * s, star.CFrame * CFrame.Angles(0, 0, math.rad(45)), rgb(255, 235, 120), M.Neon, { CanCollide = false })
+	Kit.light(star, rgb(255, 220, 100), 22, 2.5)
+	Kit.emitter(star, { color = rgb(255, 240, 150), rate = 4, life = 1.2, speed = 1, size = 0.6, spread = Vector2.new(180, 180) })
+	-- Geschenke unter dem Baum
+	if rng then
+		for j = 1, 3 do
+			local a = rng:NextNumber() * math.pi * 2
+			Decor.present(p, pos + V(math.cos(a) * 7 * s, 0, math.sin(a) * 7 * s), s * (0.7 + rng:NextNumber() * 0.5), rng)
+		end
+	end
+end
+
+function Decor.present(p, pos, s, rng)
+	local box = Color3.fromHSV(rng:NextNumber(), 0.7, 1)
+	local ribbon = rng:NextNumber() < 0.5 and rgb(255, 255, 255) or rgb(255, 215, 60)
+	local w = (2.5 + rng:NextNumber() * 1.5) * s
+	local h = (2 + rng:NextNumber() * 1.5) * s
+	local cf = CFrame.new(pos + V(0, h / 2, 0)) * CFrame.Angles(0, rng:NextNumber() * 6, 0)
+	part(p, V(w, h, w), cf, box, M.Plastic)
+	part(p, V(w + 0.1, h + 0.1, w * 0.22), cf, ribbon, M.SmoothPlastic, { CanCollide = false })
+	part(p, V(w * 0.22, h + 0.1, w + 0.1), cf, ribbon, M.SmoothPlastic, { CanCollide = false })
+	ball(p, w * 0.35, (cf * CFrame.new(0, h / 2 + w * 0.12, 0)).Position, ribbon, M.SmoothPlastic, { CanCollide = false })
+end
+
+function Decor.snowman(p, pos, s)
+	local white = rgb(250, 252, 255)
+	ball(p, 6 * s, pos + V(0, 2.8 * s, 0), white, M.Snow)
+	ball(p, 4.4 * s, pos + V(0, 7 * s, 0), white, M.Snow)
+	local head = ball(p, 3.2 * s, pos + V(0, 10.3 * s, 0), white, M.Snow)
+	local _ = head
+	for _, side in ipairs({ -1, 1 }) do
+		ball(p, 0.45 * s, pos + V(0.6 * side * s, 10.8 * s, -1.45 * s), rgb(20, 20, 25), M.SmoothPlastic)
+	end
+	part(p, V(0.5, 0.5, 1.6) * s, CFrame.new(pos + V(0, 10.3 * s, -2.2 * s)), rgb(255, 140, 30), M.SmoothPlastic)
+	for i = 0, 2 do
+		ball(p, 0.4 * s, pos + V(0, (6.4 + i * 0.9) * s, -2.1 * s), rgb(20, 20, 25), M.SmoothPlastic)
+	end
+	cyl(p, 0.4 * s, 3.6 * s, pos + V(0, 11.9 * s, 0), rgb(25, 25, 30), M.SmoothPlastic)
+	cyl(p, 2.2 * s, 2.4 * s, pos + V(0, 13.2 * s, 0), rgb(25, 25, 30), M.SmoothPlastic)
+	cyl(p, 0.5 * s, 2.5 * s, pos + V(0, 12.4 * s, 0), rgb(220, 30, 40), M.SmoothPlastic)
+	part(p, V(4.4, 0.8, 0.9) * s, CFrame.new(pos + V(0, 8.9 * s, 0)), rgb(220, 30, 40), M.Fabric)
+end
+
+-- Abgestufte Huegel (Erdwaende mit Gras oben + Grastropfen im Pixel-Look).
+-- frame: CFrame an der inneren Kante (Mitte), lokales +X zeigt nach aussen, Z = Laengsrichtung.
+-- tiers = { {Breite, Hoehe}, ... }. Gibt die Oberseiten zurueck (fuer Deko).
+function Decor.terraces(p, frame, length, tiers, grassA, grassB, dirt, rng)
+	local x = 0
+	local tops = {}
+	for i, t in ipairs(tiers) do
+		local w, h = t[1], t[2]
+		local grass = (i % 2 == 1) and grassA or grassB
+		part(p, V(w, h + 14, length), frame * CFrame.new(x + w / 2, (h - 14) / 2, 0), dirt, M.Plastic)
+		Kit.grass(p, V(w, 1.4, length), frame * CFrame.new(x + w / 2, h + 0.7, 0), grass)
+		local step = i == 1 and 8 or 14
+		for z = -length / 2 + step / 2, length / 2 - step / 2, step do
+			local dh = 1.5 + rng:NextNumber() * 3
+			part(p, V(1.2, dh, step * 0.55), frame * CFrame.new(x - 0.4, h - dh / 2 + 0.05, z), grass, M.Plastic,
+				{ CanCollide = false, CanQuery = false, CastShadow = false })
+		end
+		table.insert(tops, { frame = frame * CFrame.new(x + w / 2, h + 1.4, 0), width = w, length = length })
+		x = x + w
+	end
+	return tops
+end
+
+-- Weihnachtsdeko auf Huegel-Oberseiten
+function Decor.xmasOnTops(p, tops, rng, spacing, snowmen, withPresents)
+	for i, top in ipairs(tops) do
+		if i == #tops then
+			for z = -top.length / 2 + spacing / 2, top.length / 2 - spacing / 2, spacing do
+				local pos = (top.frame * CFrame.new(rng:NextNumber(-2, 2), 0, z + rng:NextNumber(-5, 5))).Position
+				Decor.xmasTree(p, pos, 0.8 + rng:NextNumber() * 0.4, withPresents and rng or nil)
+			end
+		elseif i == 2 and withPresents then
+			for z = -top.length / 2 + spacing, top.length / 2 - spacing, spacing * 1.5 do
+				Decor.present(p, (top.frame * CFrame.new(rng:NextNumber(-4, 4), 0, z)).Position, 1.2, rng)
+			end
+		elseif i == 1 and snowmen then
+			for z = -top.length / 2 + spacing, top.length / 2 - spacing, spacing * 1.7 do
+				Decor.snowman(p, (top.frame * CFrame.new(0, 0, z)).Position, 0.9)
+			end
+		end
+	end
+end
+
 -- Deko passend zum Biom an Position "pos"
 function Decor.place(p, theme, pos, rng, accent)
 	local s = 0.8 + rng:NextNumber() * 0.6
@@ -3823,7 +3986,7 @@ local function ensure(className, name)
 end
 
 function Graphics.Apply()
-	Lighting.ClockTime = 14.5
+	Lighting.ClockTime = 13.5
 	Lighting.GeographicLatitude = 30
 	Lighting.Brightness = 3
 	Lighting.Ambient = Color3.fromRGB(70, 70, 85)
@@ -3835,12 +3998,12 @@ function Graphics.Apply()
 	Lighting.ExposureCompensation = 0.1
 
 	local atmo = ensure("Atmosphere", "Atmosphere")
-	atmo.Density = 0.26
+	atmo.Density = 0.16
 	atmo.Offset = 0.2
-	atmo.Color = Color3.fromRGB(205, 225, 245)
+	atmo.Color = Color3.fromRGB(210, 232, 255)
 	atmo.Decay = Color3.fromRGB(120, 150, 190)
 	atmo.Glare = 0.35
-	atmo.Haze = 1.2
+	atmo.Haze = 0.4
 
 	local sky = ensure("Sky", "Sky")
 	sky.SunAngularSize = 14
@@ -3859,11 +4022,11 @@ function Graphics.Apply()
 	local cc = ensure("ColorCorrectionEffect", "ColorCorrection")
 	cc.Brightness = 0.02
 	cc.Contrast = 0.12
-	cc.Saturation = 0.2
+	cc.Saturation = 0.32
 	cc.TintColor = Color3.fromRGB(255, 252, 245)
 
 	local dof = ensure("DepthOfFieldEffect", "DepthOfField")
-	dof.FarIntensity = 0.1
+	dof.FarIntensity = 0.04
 	dof.FocusDistance = 40
 	dof.InFocusRadius = 140
 	dof.NearIntensity = 0
@@ -3985,20 +4148,22 @@ local function buildPlot(parent, index, cf)
 
 	-- Gehege (Zaun mit Tor vorne)
 	local penCF = at(0, 0, 18)
-	part(m, V(76, 0.3, 56), penCF * CFrame.new(0, 0.55, 0), rgb(110, 185, 85), M.Grass)
+	Kit.grass(m, V(76, 0.3, 56), penCF * CFrame.new(0, 0.55, 0), rgb(140, 235, 90))
 	local wood = rgb(140, 100, 60)
+	local rail = color
+	local post = color:Lerp(rgb(255, 255, 255), 0.35)
 	local function fence(x1, z1, x2, z2)
 		local a, b = penCF * CFrame.new(x1, 0, z1), penCF * CFrame.new(x2, 0, z2)
 		local mid = (a.Position + b.Position) / 2
 		local len = (b.Position - a.Position).Magnitude
 		local look = CFrame.lookAt(mid, b.Position)
 		for _, h in ipairs({ 2.2, 4 }) do
-			part(m, V(0.5, 0.5, len), look + V(0, h, 0), wood, M.WoodPlanks)
+			part(m, V(0.8, 0.8, len), look + V(0, h, 0), rail, M.Plastic)
 		end
 		local posts = math.floor(len / 6)
 		for i = 0, posts do
 			local p = a.Position:Lerp(b.Position, i / math.max(1, posts))
-			part(m, V(0.9, 5.2, 0.9), CFrame.new(p + V(0, 2.6, 0)), wood:Lerp(rgb(0, 0, 0), 0.15), M.Wood)
+			part(m, V(1.2, 5.2, 1.2), CFrame.new(p + V(0, 2.6, 0)), post, M.Plastic)
 		end
 	end
 	fence(-38, -28, -38, 28)
@@ -4083,7 +4248,7 @@ local function buildStadium(parent, map)
 	local teeZ = Config.Layout.TeeZ
 	-- Rasen mit Streifen
 	for i = 0, 10 do
-		part(f, V(22, 0.3, 58), CFrame.new(-110 + i * 22, 0.1, -121), (i % 2 == 0) and rgb(80, 170, 70) or rgb(95, 185, 80), M.Grass)
+		Kit.grass(f, V(22, 0.3, 58), CFrame.new(-110 + i * 22, 0.1, -121), (i % 2 == 0) and rgb(70, 195, 45) or rgb(100, 220, 60))
 	end
 	-- Schusslinie
 	part(f, V(230, 0.32, 1.2), CFrame.new(0, 0.12, teeZ), rgb(255, 255, 255), M.SmoothPlastic)
@@ -4203,14 +4368,15 @@ function HubBuilder.Build(root, map)
 	local hub = Kit.folder("Hub", root)
 	local sizeX, sizeZ = HUB.maxX - HUB.minX, HUB.maxZ - HUB.minZ
 	local cx, cz = (HUB.minX + HUB.maxX) / 2, (HUB.minZ + HUB.maxZ) / 2
-	part(hub, V(sizeX, 4, sizeZ), CFrame.new(cx, -2, cz), rgb(92, 168, 75), M.Grass, { Name = "HubFloor" })
+	Kit.checker(hub, cx, cz, sizeX, sizeZ, 18, Config.Style.GrassA, Config.Style.GrassB, 0, "HubFloor")
 	part(hub, V(sizeX + 4, 12, sizeZ + 4), CFrame.new(cx, -10, cz), rgb(120, 100, 80), M.Rock)
 
 	-- Wege
-	local path = rgb(215, 205, 185)
-	part(hub, V(30, 0.2, sizeZ), CFrame.new(0, 0.05, cz), path, M.Pavement)
+	local path = rgb(250, 240, 215)
+	Kit.grass(hub, V(30, 0.3, sizeZ), CFrame.new(0, 0.1, cz), path).CanCollide = false
+	Kit.grass(hub, V(4, 0.32, sizeZ), CFrame.new(0, 0.12, cz), Config.Style.Path).CanCollide = false
 	for _, z in ipairs({ 210, 90, -30 }) do
-		part(hub, V(sizeX - 40, 0.2, 14), CFrame.new(0, 0.06, z), path, M.Pavement)
+		Kit.grass(hub, V(sizeX - 40, 0.3, 14), CFrame.new(0, 0.11, z), path).CanCollide = false
 	end
 
 	-- Spawn
@@ -4257,11 +4423,6 @@ function HubBuilder.Build(root, map)
 
 	-- Deko
 	local rng = Random.new(11)
-	for i = 1, 40 do
-		local side = (i % 2 == 0) and 1 or -1
-		local z = HUB.minZ + 40 + (i / 40) * (sizeZ - 60)
-		Decor.tree(hub, V(side * (262 - rng:NextNumber() * 4), 0, z), 0.9 + rng:NextNumber() * 0.5)
-	end
 	for i = 1, 14 do
 		Decor.tree(hub, V(-250 + i * 34, 0, 292), 1 + rng:NextNumber() * 0.4)
 	end
@@ -4274,16 +4435,51 @@ function HubBuilder.Build(root, map)
 		Decor.bush(hub, V(95, 0, z), 1)
 	end
 
-	-- Raender: Hecken + unsichtbare Waende (Luecke fuer den Weg in die Welten)
-	local hedge = rgb(50, 120, 55)
-	part(hub, V(4, 4, sizeZ), CFrame.new(HUB.minX + 2, 2, cz), hedge, M.Grass)
-	part(hub, V(4, 4, sizeZ), CFrame.new(HUB.maxX - 2, 2, cz), hedge, M.Grass)
-	part(hub, V(sizeX, 4, 4), CFrame.new(cx, 2, HUB.maxZ - 2), hedge, M.Grass)
+	-- Raender: abgestufte Huegel rundherum + unsichtbare Waende (Luecke fuer den Weg in die Welten)
+	local St = Config.Style
+	local tiers = { { 24, 12 }, { 24, 24 }, { 24, 36 } }
+	local trng = Random.new(5)
+	local allTops = {}
+	local function bank(frame, length)
+		local tops = Decor.terraces(hub, frame, length, tiers, St.TerraceA, St.TerraceB, St.Dirt, trng)
+		table.insert(allTops, tops)
+	end
+	local sideLenZ = (HUB.maxZ + 72) - (HUB.minZ - 72)
+	local sideCz = ((HUB.maxZ + 72) + (HUB.minZ - 72)) / 2
+	bank(CFrame.new(HUB.minX, 0, sideCz) * CFrame.Angles(0, math.pi, 0), sideLenZ)
+	bank(CFrame.new(HUB.maxX, 0, sideCz), sideLenZ)
+	bank(CFrame.new(cx, 0, HUB.maxZ) * CFrame.Angles(0, -math.pi / 2, 0), sizeX)
+	-- vorne: neben dem Weg in die Welten
+	local worldEdge = Config.Layout.WorldWidth / 2 + 2 + 54
+	for _, sgn in ipairs({ -1, 1 }) do
+		local x0, x1 = worldEdge, HUB.maxX
+		bank(CFrame.new(sgn * (x0 + x1) / 2, 0, HUB.minZ) * CFrame.Angles(0, math.pi / 2, 0), x1 - x0)
+		local y0, y1 = 30, Config.Layout.WorldWidth / 2 + 2
+		Decor.terraces(hub, CFrame.new(sgn * (y0 + y1) / 2, 0, HUB.minZ) * CFrame.Angles(0, math.pi / 2, 0), y1 - y0, { { 40, 12 } }, St.TerraceA, St.TerraceB, St.Dirt, trng)
+	end
+	if Config.Christmas then
+		local xr = Random.new(25)
+		for _, tops in ipairs(allTops) do
+			Decor.xmasOnTops(hub, tops, xr, 50, true, true)
+			-- normale Baeume zwischen den Tannen
+			for z = -tops[3].length / 2 + 30, tops[3].length / 2 - 30, 70 do
+				Decor.tree(hub, (tops[3].frame * CFrame.new(xr:NextNumber(-5, 5), 0, z)).Position, 1.3)
+			end
+		end
+		-- Grosse Weihnachtsbaeume am Spawn + Geschenke
+		Decor.xmasTree(hub, V(-45, 0, 250), 1.6, xr)
+		Decor.xmasTree(hub, V(45, 0, 250), 1.6, xr)
+		for i = 1, 16 do
+			local a = i / 16 * math.pi * 2
+			Decor.present(hub, V(math.cos(a) * 38, 0, 140 + math.sin(a) * 38), 0.9, xr)
+		end
+		Decor.snowman(hub, V(-30, 0, 60), 1.2)
+		Decor.snowman(hub, V(30, 0, 60), 1.2)
+	end
 	local gap = 60
 	local sideLen = (sizeX - gap) / 2
-	for _, s in ipairs({ -1, 1 }) do
-		part(hub, V(sideLen, 4, 4), CFrame.new(s * (gap / 2 + sideLen / 2), 2, HUB.minZ + 2), hedge, M.Grass)
-		Kit.barrier(hub, V(sideLen, 80, 2), CFrame.new(s * (gap / 2 + sideLen / 2), 40, HUB.minZ))
+	for _, sgn in ipairs({ -1, 1 }) do
+		Kit.barrier(hub, V(sideLen, 80, 2), CFrame.new(sgn * (gap / 2 + sideLen / 2), 40, HUB.minZ))
 	end
 	Kit.barrier(hub, V(2, 80, sizeZ), CFrame.new(HUB.minX, 40, cz))
 	Kit.barrier(hub, V(2, 80, sizeZ), CFrame.new(HUB.maxX, 40, cz))
@@ -6807,7 +7003,7 @@ function World.Init(UI, State)
 	local cc = Lighting:WaitForChild("ColorCorrection", 10)
 	local sky = Lighting:FindFirstChildOfClass("Sky")
 	local blur = new("BlurEffect", { Size = 0 }, Lighting)
-	local hubPreset = { atmo = Color3.fromRGB(205, 225, 245), decay = Color3.fromRGB(120, 150, 190), density = 0.26, haze = 1.2, tint = Color3.fromRGB(255, 252, 245), sat = 0.2 }
+	local hubPreset = { atmo = Color3.fromRGB(210, 232, 255), decay = Color3.fromRGB(140, 175, 220), density = 0.16, haze = 0.4, tint = Color3.fromRGB(255, 255, 250), sat = 0.32 }
 
 	local currentZone, currentEvent = -1, nil
 	local function zoneAt(z)
@@ -6830,7 +7026,7 @@ function World.Init(UI, State)
 	local function applyLighting()
 		local preset = currentZone > 0 and Config.Worlds[currentZone].ambience or hubPreset
 		local info = TweenInfo.new(2, Enum.EasingStyle.Sine)
-		local clock = preset.night and 0.5 or 14.5
+		local clock = preset.night and 0.5 or 13.5
 		local brightness = preset.night and 1.4 or 3
 		local outdoor = preset.night and Color3.fromRGB(90, 90, 140) or Color3.fromRGB(140, 140, 155)
 		local atmoColor, decay, density = preset.atmo, preset.decay, preset.density

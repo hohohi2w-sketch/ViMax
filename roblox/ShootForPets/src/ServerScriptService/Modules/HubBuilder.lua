@@ -84,20 +84,22 @@ local function buildPlot(parent, index, cf)
 
 	-- Gehege (Zaun mit Tor vorne)
 	local penCF = at(0, 0, 18)
-	part(m, V(76, 0.3, 56), penCF * CFrame.new(0, 0.55, 0), rgb(110, 185, 85), M.Grass)
+	Kit.grass(m, V(76, 0.3, 56), penCF * CFrame.new(0, 0.55, 0), rgb(140, 235, 90))
 	local wood = rgb(140, 100, 60)
+	local rail = color
+	local post = color:Lerp(rgb(255, 255, 255), 0.35)
 	local function fence(x1, z1, x2, z2)
 		local a, b = penCF * CFrame.new(x1, 0, z1), penCF * CFrame.new(x2, 0, z2)
 		local mid = (a.Position + b.Position) / 2
 		local len = (b.Position - a.Position).Magnitude
 		local look = CFrame.lookAt(mid, b.Position)
 		for _, h in ipairs({ 2.2, 4 }) do
-			part(m, V(0.5, 0.5, len), look + V(0, h, 0), wood, M.WoodPlanks)
+			part(m, V(0.8, 0.8, len), look + V(0, h, 0), rail, M.Plastic)
 		end
 		local posts = math.floor(len / 6)
 		for i = 0, posts do
 			local p = a.Position:Lerp(b.Position, i / math.max(1, posts))
-			part(m, V(0.9, 5.2, 0.9), CFrame.new(p + V(0, 2.6, 0)), wood:Lerp(rgb(0, 0, 0), 0.15), M.Wood)
+			part(m, V(1.2, 5.2, 1.2), CFrame.new(p + V(0, 2.6, 0)), post, M.Plastic)
 		end
 	end
 	fence(-38, -28, -38, 28)
@@ -182,7 +184,7 @@ local function buildStadium(parent, map)
 	local teeZ = Config.Layout.TeeZ
 	-- Rasen mit Streifen
 	for i = 0, 10 do
-		part(f, V(22, 0.3, 58), CFrame.new(-110 + i * 22, 0.1, -121), (i % 2 == 0) and rgb(80, 170, 70) or rgb(95, 185, 80), M.Grass)
+		Kit.grass(f, V(22, 0.3, 58), CFrame.new(-110 + i * 22, 0.1, -121), (i % 2 == 0) and rgb(70, 195, 45) or rgb(100, 220, 60))
 	end
 	-- Schusslinie
 	part(f, V(230, 0.32, 1.2), CFrame.new(0, 0.12, teeZ), rgb(255, 255, 255), M.SmoothPlastic)
@@ -302,14 +304,15 @@ function HubBuilder.Build(root, map)
 	local hub = Kit.folder("Hub", root)
 	local sizeX, sizeZ = HUB.maxX - HUB.minX, HUB.maxZ - HUB.minZ
 	local cx, cz = (HUB.minX + HUB.maxX) / 2, (HUB.minZ + HUB.maxZ) / 2
-	part(hub, V(sizeX, 4, sizeZ), CFrame.new(cx, -2, cz), rgb(92, 168, 75), M.Grass, { Name = "HubFloor" })
+	Kit.checker(hub, cx, cz, sizeX, sizeZ, 18, Config.Style.GrassA, Config.Style.GrassB, 0, "HubFloor")
 	part(hub, V(sizeX + 4, 12, sizeZ + 4), CFrame.new(cx, -10, cz), rgb(120, 100, 80), M.Rock)
 
 	-- Wege
-	local path = rgb(215, 205, 185)
-	part(hub, V(30, 0.2, sizeZ), CFrame.new(0, 0.05, cz), path, M.Pavement)
+	local path = rgb(250, 240, 215)
+	Kit.grass(hub, V(30, 0.3, sizeZ), CFrame.new(0, 0.1, cz), path).CanCollide = false
+	Kit.grass(hub, V(4, 0.32, sizeZ), CFrame.new(0, 0.12, cz), Config.Style.Path).CanCollide = false
 	for _, z in ipairs({ 210, 90, -30 }) do
-		part(hub, V(sizeX - 40, 0.2, 14), CFrame.new(0, 0.06, z), path, M.Pavement)
+		Kit.grass(hub, V(sizeX - 40, 0.3, 14), CFrame.new(0, 0.11, z), path).CanCollide = false
 	end
 
 	-- Spawn
@@ -356,11 +359,6 @@ function HubBuilder.Build(root, map)
 
 	-- Deko
 	local rng = Random.new(11)
-	for i = 1, 40 do
-		local side = (i % 2 == 0) and 1 or -1
-		local z = HUB.minZ + 40 + (i / 40) * (sizeZ - 60)
-		Decor.tree(hub, V(side * (262 - rng:NextNumber() * 4), 0, z), 0.9 + rng:NextNumber() * 0.5)
-	end
 	for i = 1, 14 do
 		Decor.tree(hub, V(-250 + i * 34, 0, 292), 1 + rng:NextNumber() * 0.4)
 	end
@@ -373,16 +371,51 @@ function HubBuilder.Build(root, map)
 		Decor.bush(hub, V(95, 0, z), 1)
 	end
 
-	-- Raender: Hecken + unsichtbare Waende (Luecke fuer den Weg in die Welten)
-	local hedge = rgb(50, 120, 55)
-	part(hub, V(4, 4, sizeZ), CFrame.new(HUB.minX + 2, 2, cz), hedge, M.Grass)
-	part(hub, V(4, 4, sizeZ), CFrame.new(HUB.maxX - 2, 2, cz), hedge, M.Grass)
-	part(hub, V(sizeX, 4, 4), CFrame.new(cx, 2, HUB.maxZ - 2), hedge, M.Grass)
+	-- Raender: abgestufte Huegel rundherum + unsichtbare Waende (Luecke fuer den Weg in die Welten)
+	local St = Config.Style
+	local tiers = { { 24, 12 }, { 24, 24 }, { 24, 36 } }
+	local trng = Random.new(5)
+	local allTops = {}
+	local function bank(frame, length)
+		local tops = Decor.terraces(hub, frame, length, tiers, St.TerraceA, St.TerraceB, St.Dirt, trng)
+		table.insert(allTops, tops)
+	end
+	local sideLenZ = (HUB.maxZ + 72) - (HUB.minZ - 72)
+	local sideCz = ((HUB.maxZ + 72) + (HUB.minZ - 72)) / 2
+	bank(CFrame.new(HUB.minX, 0, sideCz) * CFrame.Angles(0, math.pi, 0), sideLenZ)
+	bank(CFrame.new(HUB.maxX, 0, sideCz), sideLenZ)
+	bank(CFrame.new(cx, 0, HUB.maxZ) * CFrame.Angles(0, -math.pi / 2, 0), sizeX)
+	-- vorne: neben dem Weg in die Welten
+	local worldEdge = Config.Layout.WorldWidth / 2 + 2 + 54
+	for _, sgn in ipairs({ -1, 1 }) do
+		local x0, x1 = worldEdge, HUB.maxX
+		bank(CFrame.new(sgn * (x0 + x1) / 2, 0, HUB.minZ) * CFrame.Angles(0, math.pi / 2, 0), x1 - x0)
+		local y0, y1 = 30, Config.Layout.WorldWidth / 2 + 2
+		Decor.terraces(hub, CFrame.new(sgn * (y0 + y1) / 2, 0, HUB.minZ) * CFrame.Angles(0, math.pi / 2, 0), y1 - y0, { { 40, 12 } }, St.TerraceA, St.TerraceB, St.Dirt, trng)
+	end
+	if Config.Christmas then
+		local xr = Random.new(25)
+		for _, tops in ipairs(allTops) do
+			Decor.xmasOnTops(hub, tops, xr, 50, true, true)
+			-- normale Baeume zwischen den Tannen
+			for z = -tops[3].length / 2 + 30, tops[3].length / 2 - 30, 70 do
+				Decor.tree(hub, (tops[3].frame * CFrame.new(xr:NextNumber(-5, 5), 0, z)).Position, 1.3)
+			end
+		end
+		-- Grosse Weihnachtsbaeume am Spawn + Geschenke
+		Decor.xmasTree(hub, V(-45, 0, 250), 1.6, xr)
+		Decor.xmasTree(hub, V(45, 0, 250), 1.6, xr)
+		for i = 1, 16 do
+			local a = i / 16 * math.pi * 2
+			Decor.present(hub, V(math.cos(a) * 38, 0, 140 + math.sin(a) * 38), 0.9, xr)
+		end
+		Decor.snowman(hub, V(-30, 0, 60), 1.2)
+		Decor.snowman(hub, V(30, 0, 60), 1.2)
+	end
 	local gap = 60
 	local sideLen = (sizeX - gap) / 2
-	for _, s in ipairs({ -1, 1 }) do
-		part(hub, V(sideLen, 4, 4), CFrame.new(s * (gap / 2 + sideLen / 2), 2, HUB.minZ + 2), hedge, M.Grass)
-		Kit.barrier(hub, V(sideLen, 80, 2), CFrame.new(s * (gap / 2 + sideLen / 2), 40, HUB.minZ))
+	for _, sgn in ipairs({ -1, 1 }) do
+		Kit.barrier(hub, V(sideLen, 80, 2), CFrame.new(sgn * (gap / 2 + sideLen / 2), 40, HUB.minZ))
 	end
 	Kit.barrier(hub, V(2, 80, sizeZ), CFrame.new(HUB.minX, 40, cz))
 	Kit.barrier(hub, V(2, 80, sizeZ), CFrame.new(HUB.maxX, 40, cz))

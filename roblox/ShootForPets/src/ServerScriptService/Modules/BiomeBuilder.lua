@@ -21,6 +21,9 @@ local L = Config.Layout
 local HALF = L.WorldWidth / 2
 local LANES = { -45, 0, 45 }
 local CORRIDOR_W = 60
+local TIERS = { { 18, 14 }, { 18, 24 }, { 18, 34 } } -- Huegelstufen neben den Welten
+local TERRACE_W = 54
+local TOP_Y = 35.4
 
 local function corridor(parent, zStart, length, accent)
 	local cz = zStart - length / 2
@@ -66,6 +69,12 @@ local function buildWorld(root, k, world)
 	local zBack = zFront - L.WorldLength
 	local cz = (zFront + zBack) / 2
 	local accent = world.accent
+	local grassA = world.floor:Lerp(rgb(255, 255, 255), 0.08)
+	local grassB = world.floor:Lerp(rgb(0, 0, 0), 0.12)
+	local dirt = world.wall:Lerp(rgb(0, 0, 0), 0.25)
+	if world.deco == "meadow" then
+		grassA, grassB, dirt = Config.Style.TerraceA, Config.Style.TerraceB, Config.Style.Dirt
+	end
 
 	f:SetAttribute("WorldIndex", k)
 	f:SetAttribute("ZFront", zFront)
@@ -86,7 +95,7 @@ local function buildWorld(root, k, world)
 	end
 
 	-- Boden + Unterbau
-	part(f, V(L.WorldWidth, 4, L.WorldLength), CFrame.new(0, -2, cz), world.floor, world.floorMat, { Name = "Floor" })
+	Kit.checker(f, 0, cz, L.WorldWidth, L.WorldLength, 16, world.floor, world.floor:Lerp(rgb(255, 255, 255), 0.16), 0, "Floor")
 	part(f, V(L.WorldWidth + 6, 14, L.WorldLength + 4), CFrame.new(0, -11, cz), world.wall:Lerp(rgb(0, 0, 0), 0.3), M.Rock)
 
 	-- Wege: 3 Laengswege + Querwege zu den Tunneln
@@ -99,7 +108,7 @@ local function buildWorld(root, k, world)
 	end
 
 	-- Seitenwaende mit Tunneln
-	local wallH = 9
+	local wallH = 14
 	local tunnels = {}
 	for _, side in ipairs({ -1, 1 }) do
 		local x = side * (HALF + 1)
@@ -107,10 +116,15 @@ local function buildWorld(root, k, world)
 		for _, seg in ipairs(segments) do
 			local len = seg[1] - seg[2]
 			local mz = (seg[1] + seg[2]) / 2
-			part(f, V(2, wallH, len), CFrame.new(x, wallH / 2, mz), world.wall, world.wallMat)
-			part(f, V(2.2, 0.5, len), CFrame.new(x, wallH + 0.25, mz), accent, M.Neon)
+			part(f, V(2, wallH, len), CFrame.new(x, wallH / 2, mz), dirt, M.Plastic)
 		end
 		Kit.barrier(f, V(2, 80, L.WorldLength), CFrame.new(x, 40 + wallH, cz))
+		-- abgestufte Huegel neben der Strecke
+		local frame = CFrame.new(side * (HALF + 2), 0, cz + L.WorldGap / 2) * (side < 0 and CFrame.Angles(0, math.pi, 0) or CFrame.new())
+		local tops = Decor.terraces(f, frame, L.WorldLength + L.WorldGap, TIERS, grassA, grassB, dirt, Random.new(k * 31 + side))
+		if Config.Christmas then
+			Decor.xmasOnTops(f, tops, Random.new(k * 7 + side), 72, world.deco == "meadow" or world.deco == "ice", false)
+		end
 		for _, z in ipairs(tunnelZ) do
 			table.insert(tunnels, tunnel(f, side, z, world.wall, world.wallMat))
 			Kit.barrier(f, V(2, wallH, 13), CFrame.new(x, wallH / 2, z))
@@ -180,7 +194,7 @@ local function buildWorld(root, k, world)
 
 	-- Wahrzeichen (seitlich, ausserhalb der Laufwege)
 	local side = (k % 2 == 0) and 1 or -1
-	local landmarkX = side * (HALF + 60)
+	local landmarkX = side * (HALF + 2 + TERRACE_W + 55)
 	if world.deco == "eternity" then
 		-- Endwelt: Portal am Ende der Strecke + schwebende Inseln
 		Decor.landmark(f, world.deco, V(0, 0, zBack - 50), accent)
@@ -216,9 +230,9 @@ local function buildWorld(root, k, world)
 			Kit.tag(curtain, "Aurora", { Hue = i / 10 })
 		end
 	else
-		Decor.landmark(f, world.deco, V(landmarkX, 0, cz), accent)
-		part(f, V(110, 4, 140), CFrame.new(landmarkX, -2, cz), world.floor, world.floorMat)
-		part(f, V(116, 14, 146), CFrame.new(landmarkX, -11, cz), world.wall:Lerp(rgb(0, 0, 0), 0.3), M.Rock)
+		Decor.landmark(f, world.deco, V(landmarkX, TOP_Y, cz), accent)
+		Kit.grass(f, V(110, 1.4, 140), CFrame.new(landmarkX, TOP_Y - 0.7, cz), grassA)
+		part(f, V(110, TOP_Y + 12, 140), CFrame.new(landmarkX, (TOP_Y - 1.4 - 12) / 2, cz), dirt, M.Plastic)
 	end
 
 	ambientParticles(f, world, zFront)

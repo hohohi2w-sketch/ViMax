@@ -11,6 +11,17 @@ Config.MaxPlayers = 6
 Config.StartMoney = 0
 Config.StartPower = 10
 Config.StudioFreePurchases = true -- im Studio: Robux-Artikel mit ID 0 gratis testen
+Config.Christmas = true -- Weihnachtsdeko an/aus
+
+-- Bunter Spielzeug-Look (Karo-Boden mit Noppen, Erdwaende)
+Config.Style = {
+	GrassA = Color3.fromRGB(75, 200, 45),
+	GrassB = Color3.fromRGB(105, 225, 60),
+	TerraceA = Color3.fromRGB(95, 210, 55),
+	TerraceB = Color3.fromRGB(60, 175, 45),
+	Dirt = Color3.fromRGB(115, 75, 50),
+	Path = Color3.fromRGB(255, 205, 70),
+}
 
 ---------------------------------------------------------------------------
 -- Layout der Strecke (alle Welten liegen hintereinander Richtung -Z)
@@ -76,9 +87,9 @@ local rgb = Color3.fromRGB
 Config.Worlds = {
 	{
 		id = "Wiese", name = "Grüne Wiesenwelt", emoji = "🌼", unlockCost = 0, powerReq = 0,
-		floor = rgb(95, 175, 75), floorMat = M.Grass, path = rgb(205, 185, 140), pathMat = M.Ground,
-		wall = rgb(120, 150, 90), wallMat = M.Slate, accent = rgb(140, 255, 120), deco = "meadow",
-		ambience = { atmo = rgb(205, 225, 245), decay = rgb(120, 150, 190), density = 0.26, haze = 1.2, tint = rgb(255, 252, 240), sat = 0.2 },
+		floor = rgb(75, 200, 45), floorMat = M.Plastic, path = rgb(255, 205, 70), pathMat = M.Plastic,
+		wall = rgb(115, 75, 50), wallMat = M.Plastic, accent = rgb(140, 255, 120), deco = "meadow",
+		ambience = { atmo = rgb(210, 232, 255), decay = rgb(140, 175, 220), density = 0.16, haze = 0.4, tint = rgb(255, 255, 250), sat = 0.32 },
 		particles = { color = rgb(255, 240, 150), rate = 4, speed = 1, rise = 1 },
 		animals = {
 			{ id = "hund", name = "Hündchen", rarity = "Common", kind = "quad", size = 2.6, color = rgb(176, 122, 72), color2 = rgb(245, 225, 195), ears = "round", extras = { tail = true } },

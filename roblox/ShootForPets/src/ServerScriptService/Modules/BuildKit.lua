@@ -56,6 +56,34 @@ function Kit.wedge(parent, size, cf, color, material)
 	return w
 end
 
+-- Karo-Boden mit Noppen (Lego-Look): Grundplatte in Farbe A + Kacheln in Farbe B
+function Kit.checker(parent, cx, cz, sizeX, sizeZ, tile, colorA, colorB, topY, name)
+	topY = topY or 0
+	local base = Kit.part(parent, Vector3.new(sizeX, 4, sizeZ), CFrame.new(cx, topY - 2, cz), colorA, M.Plastic, { Name = name or "Floor" })
+	base.TopSurface = Enum.SurfaceType.Studs
+	local nx = math.floor(sizeX / tile)
+	local nz = math.floor(sizeZ / tile)
+	local x0 = cx - sizeX / 2 + tile / 2
+	local z0 = cz - sizeZ / 2 + tile / 2
+	for ix = 0, nx - 1 do
+		for iz = 0, nz - 1 do
+			if (ix + iz) % 2 == 1 then
+				local t = Kit.part(parent, Vector3.new(tile, 0.2, tile), CFrame.new(x0 + ix * tile, topY + 0.02, z0 + iz * tile), colorB, M.Plastic,
+					{ CanCollide = false, CanQuery = false, CanTouch = false, CastShadow = false, Name = "Tile" })
+				t.TopSurface = Enum.SurfaceType.Studs
+			end
+		end
+	end
+	return base
+end
+
+-- Gras-Platte mit Noppen
+function Kit.grass(parent, size, cf, color)
+	local p = Kit.part(parent, size, cf, color, M.Plastic)
+	p.TopSurface = Enum.SurfaceType.Studs
+	return p
+end
+
 function Kit.folder(name, parent)
 	local f = Instance.new("Folder")
 	f.Name = name

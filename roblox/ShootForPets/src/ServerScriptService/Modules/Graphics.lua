@@ -18,7 +18,7 @@ local function ensure(className, name)
 end
 
 function Graphics.Apply()
-	Lighting.ClockTime = 14.5
+	Lighting.ClockTime = 13.5
 	Lighting.GeographicLatitude = 30
 	Lighting.Brightness = 3
 	Lighting.Ambient = Color3.fromRGB(70, 70, 85)
@@ -30,12 +30,12 @@ function Graphics.Apply()
 	Lighting.ExposureCompensation = 0.1
 
 	local atmo = ensure("Atmosphere", "Atmosphere")
-	atmo.Density = 0.26
+	atmo.Density = 0.16
 	atmo.Offset = 0.2
-	atmo.Color = Color3.fromRGB(205, 225, 245)
+	atmo.Color = Color3.fromRGB(210, 232, 255)
 	atmo.Decay = Color3.fromRGB(120, 150, 190)
 	atmo.Glare = 0.35
-	atmo.Haze = 1.2
+	atmo.Haze = 0.4
 
 	local sky = ensure("Sky", "Sky")
 	sky.SunAngularSize = 14
@@ -54,11 +54,11 @@ function Graphics.Apply()
 	local cc = ensure("ColorCorrectionEffect", "ColorCorrection")
 	cc.Brightness = 0.02
 	cc.Contrast = 0.12
-	cc.Saturation = 0.2
+	cc.Saturation = 0.32
 	cc.TintColor = Color3.fromRGB(255, 252, 245)
 
 	local dof = ensure("DepthOfFieldEffect", "DepthOfField")
-	dof.FarIntensity = 0.1
+	dof.FarIntensity = 0.04
 	dof.FocusDistance = 40
 	dof.InFocusRadius = 140
 	dof.NearIntensity = 0

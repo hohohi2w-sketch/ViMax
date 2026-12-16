@@ -192,6 +192,116 @@ function Decor.pillar(p, pos, s, color, accent)
 	Kit.tag(orb, "Bob", { BobHeight = 1, BobSpeed = 1 })
 end
 
+---------------------------------------------------------------------------
+-- Weihnachten
+---------------------------------------------------------------------------
+local XMAS_LIGHTS = { rgb(255, 60, 60), rgb(255, 220, 60), rgb(60, 160, 255), rgb(255, 120, 230), rgb(90, 255, 120), rgb(255, 150, 40) }
+
+-- Tannenbaum aus Stufen mit Lichterkette und leuchtendem Stern
+function Decor.xmasTree(p, pos, s, rng)
+	cyl(p, 3 * s, 2 * s, pos + V(0, 1.5 * s, 0), rgb(120, 75, 40), M.Wood)
+	local layers = 5
+	for i = 0, layers - 1 do
+		local d = (16 - i * 3) * s
+		local y = (3 + i * 3) * s
+		local layer = cyl(p, 2.6 * s, d, pos + V(0, y + 1.3 * s, 0), rgb(30, 150, 80):Lerp(rgb(60, 190, 100), i * 0.15), M.Plastic)
+		layer.TopSurface = Enum.SurfaceType.Studs
+		-- Schneerand
+		cyl(p, 0.5 * s, d * 0.98, pos + V(0, y + 2.75 * s, 0), rgb(245, 250, 255), M.Snow)
+		local count = math.max(3, 6 - i)
+		for j = 0, count - 1 do
+			local a = j / count * math.pi * 2 + i
+			ball(p, 0.9 * s, pos + V(math.cos(a) * d / 2, y + 0.4 * s, math.sin(a) * d / 2), XMAS_LIGHTS[(j + i) % #XMAS_LIGHTS + 1], M.Neon,
+				{ CanCollide = false, CastShadow = false })
+		end
+	end
+	local star = part(p, V(2.4, 2.4, 0.6) * s, CFrame.new(pos + V(0, (4 + layers * 3) * s, 0)) * CFrame.Angles(0, 0, math.rad(45)), rgb(255, 225, 60), M.Neon, { CanCollide = false })
+	part(p, V(2.4, 2.4, 0.6) * s, star.CFrame * CFrame.Angles(0, 0, math.rad(45)), rgb(255, 235, 120), M.Neon, { CanCollide = false })
+	Kit.light(star, rgb(255, 220, 100), 22, 2.5)
+	Kit.emitter(star, { color = rgb(255, 240, 150), rate = 4, life = 1.2, speed = 1, size = 0.6, spread = Vector2.new(180, 180) })
+	-- Geschenke unter dem Baum
+	if rng then
+		for j = 1, 3 do
+			local a = rng:NextNumber() * math.pi * 2
+			Decor.present(p, pos + V(math.cos(a) * 7 * s, 0, math.sin(a) * 7 * s), s * (0.7 + rng:NextNumber() * 0.5), rng)
+		end
+	end
+end
+
+function Decor.present(p, pos, s, rng)
+	local box = Color3.fromHSV(rng:NextNumber(), 0.7, 1)
+	local ribbon = rng:NextNumber() < 0.5 and rgb(255, 255, 255) or rgb(255, 215, 60)
+	local w = (2.5 + rng:NextNumber() * 1.5) * s
+	local h = (2 + rng:NextNumber() * 1.5) * s
+	local cf = CFrame.new(pos + V(0, h / 2, 0)) * CFrame.Angles(0, rng:NextNumber() * 6, 0)
+	part(p, V(w, h, w), cf, box, M.Plastic)
+	part(p, V(w + 0.1, h + 0.1, w * 0.22), cf, ribbon, M.SmoothPlastic, { CanCollide = false })
+	part(p, V(w * 0.22, h + 0.1, w + 0.1), cf, ribbon, M.SmoothPlastic, { CanCollide = false })
+	ball(p, w * 0.35, (cf * CFrame.new(0, h / 2 + w * 0.12, 0)).Position, ribbon, M.SmoothPlastic, { CanCollide = false })
+end
+
+function Decor.snowman(p, pos, s)
+	local white = rgb(250, 252, 255)
+	ball(p, 6 * s, pos + V(0, 2.8 * s, 0), white, M.Snow)
+	ball(p, 4.4 * s, pos + V(0, 7 * s, 0), white, M.Snow)
+	local head = ball(p, 3.2 * s, pos + V(0, 10.3 * s, 0), white, M.Snow)
+	local _ = head
+	for _, side in ipairs({ -1, 1 }) do
+		ball(p, 0.45 * s, pos + V(0.6 * side * s, 10.8 * s, -1.45 * s), rgb(20, 20, 25), M.SmoothPlastic)
+	end
+	part(p, V(0.5, 0.5, 1.6) * s, CFrame.new(pos + V(0, 10.3 * s, -2.2 * s)), rgb(255, 140, 30), M.SmoothPlastic)
+	for i = 0, 2 do
+		ball(p, 0.4 * s, pos + V(0, (6.4 + i * 0.9) * s, -2.1 * s), rgb(20, 20, 25), M.SmoothPlastic)
+	end
+	cyl(p, 0.4 * s, 3.6 * s, pos + V(0, 11.9 * s, 0), rgb(25, 25, 30), M.SmoothPlastic)
+	cyl(p, 2.2 * s, 2.4 * s, pos + V(0, 13.2 * s, 0), rgb(25, 25, 30), M.SmoothPlastic)
+	cyl(p, 0.5 * s, 2.5 * s, pos + V(0, 12.4 * s, 0), rgb(220, 30, 40), M.SmoothPlastic)
+	part(p, V(4.4, 0.8, 0.9) * s, CFrame.new(pos + V(0, 8.9 * s, 0)), rgb(220, 30, 40), M.Fabric)
+end
+
+-- Abgestufte Huegel (Erdwaende mit Gras oben + Grastropfen im Pixel-Look).
+-- frame: CFrame an der inneren Kante (Mitte), lokales +X zeigt nach aussen, Z = Laengsrichtung.
+-- tiers = { {Breite, Hoehe}, ... }. Gibt die Oberseiten zurueck (fuer Deko).
+function Decor.terraces(p, frame, length, tiers, grassA, grassB, dirt, rng)
+	local x = 0
+	local tops = {}
+	for i, t in ipairs(tiers) do
+		local w, h = t[1], t[2]
+		local grass = (i % 2 == 1) and grassA or grassB
+		part(p, V(w, h + 14, length), frame * CFrame.new(x + w / 2, (h - 14) / 2, 0), dirt, M.Plastic)
+		Kit.grass(p, V(w, 1.4, length), frame * CFrame.new(x + w / 2, h + 0.7, 0), grass)
+		local step = i == 1 and 8 or 14
+		for z = -length / 2 + step / 2, length / 2 - step / 2, step do
+			local dh = 1.5 + rng:NextNumber() * 3
+			part(p, V(1.2, dh, step * 0.55), frame * CFrame.new(x - 0.4, h - dh / 2 + 0.05, z), grass, M.Plastic,
+				{ CanCollide = false, CanQuery = false, CastShadow = false })
+		end
+		table.insert(tops, { frame = frame * CFrame.new(x + w / 2, h + 1.4, 0), width = w, length = length })
+		x = x + w
+	end
+	return tops
+end
+
+-- Weihnachtsdeko auf Huegel-Oberseiten
+function Decor.xmasOnTops(p, tops, rng, spacing, snowmen, withPresents)
+	for i, top in ipairs(tops) do
+		if i == #tops then
+			for z = -top.length / 2 + spacing / 2, top.length / 2 - spacing / 2, spacing do
+				local pos = (top.frame * CFrame.new(rng:NextNumber(-2, 2), 0, z + rng:NextNumber(-5, 5))).Position
+				Decor.xmasTree(p, pos, 0.8 + rng:NextNumber() * 0.4, withPresents and rng or nil)
+			end
+		elseif i == 2 and withPresents then
+			for z = -top.length / 2 + spacing, top.length / 2 - spacing, spacing * 1.5 do
+				Decor.present(p, (top.frame * CFrame.new(rng:NextNumber(-4, 4), 0, z)).Position, 1.2, rng)
+			end
+		elseif i == 1 and snowmen then
+			for z = -top.length / 2 + spacing, top.length / 2 - spacing, spacing * 1.7 do
+				Decor.snowman(p, (top.frame * CFrame.new(0, 0, z)).Position, 0.9)
+			end
+		end
+	end
+end
+
 -- Deko passend zum Biom an Position "pos"
 function Decor.place(p, theme, pos, rng, accent)
 	local s = 0.8 + rng:NextNumber() * 0.6

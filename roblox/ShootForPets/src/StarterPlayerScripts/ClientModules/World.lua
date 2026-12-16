@@ -202,7 +202,7 @@ function World.Init(UI, State)
 	local cc = Lighting:WaitForChild("ColorCorrection", 10)
 	local sky = Lighting:FindFirstChildOfClass("Sky")
 	local blur = new("BlurEffect", { Size = 0 }, Lighting)
-	local hubPreset = { atmo = Color3.fromRGB(205, 225, 245), decay = Color3.fromRGB(120, 150, 190), density = 0.26, haze = 1.2, tint = Color3.fromRGB(255, 252, 245), sat = 0.2 }
+	local hubPreset = { atmo = Color3.fromRGB(210, 232, 255), decay = Color3.fromRGB(140, 175, 220), density = 0.16, haze = 0.4, tint = Color3.fromRGB(255, 255, 250), sat = 0.32 }
 
 	local currentZone, currentEvent = -1, nil
 	local function zoneAt(z)
@@ -225,7 +225,7 @@ function World.Init(UI, State)
 	local function applyLighting()
 		local preset = currentZone > 0 and Config.Worlds[currentZone].ambience or hubPreset
 		local info = TweenInfo.new(2, Enum.EasingStyle.Sine)
-		local clock = preset.night and 0.5 or 14.5
+		local clock = preset.night and 0.5 or 13.5
 		local brightness = preset.night and 1.4 or 3
 		local outdoor = preset.night and Color3.fromRGB(90, 90, 140) or Color3.fromRGB(140, 140, 155)
 		local atmoColor, decay, density = preset.atmo, preset.decay, preset.density
